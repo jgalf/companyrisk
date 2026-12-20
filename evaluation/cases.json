@@ -1,0 +1,94 @@
+{
+  "version": "1.0",
+  "cases": [
+    {
+      "id": "missing-media",
+      "evidence": [
+        {
+          "id": "profile",
+          "source_id": "profile",
+          "url": null,
+          "data": {
+            "company_name": "Example Fixture Ltd",
+            "company_number": "99999999",
+            "company_status": "active",
+            "date_of_creation": "2024-01-01"
+          }
+        }
+      ],
+      "source_notes": [
+        {
+          "id": "adverse-media",
+          "status": "simulated",
+          "message": "No real media search was performed."
+        }
+      ],
+      "expected_facts": {
+        "name": "Example Fixture Ltd",
+        "number": "99999999",
+        "status": "active",
+        "incorporation_date": "2024-01-01",
+        "accounts_overdue": null
+      },
+      "expected_timeline": [],
+      "required_media_evidence": [],
+      "forbid_media": true
+    },
+    {
+      "id": "fictional-media-and-filing",
+      "evidence": [
+        {
+          "id": "profile",
+          "source_id": "profile",
+          "url": null,
+          "data": {
+            "company_name": "Fictional Sample Company Ltd",
+            "company_number": "99999998",
+            "company_status": "dissolved"
+          }
+        },
+        {
+          "id": "filing-history-0",
+          "source_id": "filing-history",
+          "url": null,
+          "data": {
+            "date": "2024-03-01",
+            "description": "dissolved"
+          }
+        },
+        {
+          "id": "adverse-media-0",
+          "source_id": "adverse-media",
+          "url": null,
+          "data": {
+            "title": "Simulated complaint about Fictional Sample Company Ltd",
+            "excerpt": "A fictional customer alleges a payment was not returned. This is a simulated example."
+          }
+        }
+      ],
+      "source_notes": [
+        {
+          "id": "adverse-media",
+          "status": "simulated",
+          "message": "This fictional item is simulated, not a real search result."
+        }
+      ],
+      "expected_facts": {
+        "name": "Fictional Sample Company Ltd",
+        "number": "99999998",
+        "status": "dissolved",
+        "incorporation_date": null,
+        "accounts_overdue": null
+      },
+      "expected_timeline": [
+        {
+          "evidence_id": "filing-history-0",
+          "date": "2024-03-01",
+          "date_type": "filing_date"
+        }
+      ],
+      "required_media_evidence": ["adverse-media-0"],
+      "forbid_media": false
+    }
+  ]
+}

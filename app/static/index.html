@@ -9,7 +9,7 @@
 <body>
   <main>
     <h1>Company research</h1>
-    <p>UK company information from Companies House, with simulated adverse-media data. This is not a risk decision.</p>
+    <p>UK company research using Companies House and simulated media data. This is not a payment decision and does not verify the recipient's bank account.</p>
     <form id="search-form">
       <label for="search-type">Search by</label>
       <select id="search-type">
@@ -28,8 +28,17 @@
     </section>
     <section id="report" hidden>
       <h2 id="report-title"></h2>
-      <p>Each section loads independently. Data may be incomplete; check the linked Companies House record.</p>
-      <div id="sections"></div>
+      <p id="report-status" role="status" aria-live="polite">Gathering information…</p>
+      <p>Colours are demonstration indicators for individual facts, not an overall risk score or a statement that payment is safe.</p>
+      <h2>Companies House</h2>
+      <article><h3>Company details</h3><div id="profile">Loading…</div></article>
+      <article><h3>Timeline and filings</h3><div id="filings">Loading…</div></article>
+      <article><h3>Officers</h3><div id="officers">Loading…</div></article>
+      <article><h3>Demonstration indicators</h3><div id="indicators">Waiting for report…</div></article>
+      <article><h3>Adverse media — simulated</h3><div id="media">Loading…</div></article>
+      <article><h3>Claude structured report</h3><div id="model">Waiting for sources…</div></article>
+      <article><h3>Source status and completeness</h3><div id="sources">Waiting for sources…</div></article>
+      <details><summary>Full report JSON</summary><pre id="report-json">Waiting for report…</pre></details>
     </section>
   </main>
   <script src="/static/app.js"></script>

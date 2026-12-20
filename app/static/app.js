@@ -3,8 +3,9 @@ const message = document.querySelector("#message");
 const matches = document.querySelector("#matches");
 const matchList = document.querySelector("#match-list");
 const report = document.querySelector("#report");
-const sections = document.querySelector("#sections");
 let generation = 0;
+let stream = null;
+let seenSources = {};
 
 async function getJSON(url) {
   const response = await fetch(url);
@@ -13,53 +14,185 @@ async function getJSON(url) {
   return data;
 }
 
+function node(tag, text, className) {
+  const result = document.createElement(tag);
+  result.textContent = text;
+  if (className) result.className = className;
+  return result;
+}
+
+function text(value) {
+  return value === undefined || value === null || value === "" ? "Unknown" : String(value);
+}
+
+function displayTimeline() {
+  const target = document.querySelector("#filings");
+  const filings = seenSources["filing-history"];
+  const officers = seenSources.officers;
+  const profile = seenSources.profile;
+  const entries = [];
+  if (profile?.data.date_of_creation) {
+    entries.push([profile.data.date_of_creation, "Incorporation", "profile"]);
+  }
+  for (const item of filings?.data.items || []) {
+    entries.push([item.date, `Filing: ${text(item.description || item.type)}`, "filing history"]);
+  }
+  for (const item of officers?.data.items || []) {
+    if (item.appointed_on) entries.push([item.appointed_on, `Officer appointed: ${text(item.name)}`, "officers"]);
+    if (item.resigned_on) entries.push([item.resigned_on, `Officer resigned: ${text(item.name)}`, "officers"]);
+  }
+  entries.sort((a, b) => text(b[0]).localeCompare(text(a[0])));
+  target.replaceChildren(node("p", filings
+    ? `Filing source ${filings.status}: ${filings.message} Showing ${filings.data.items?.length || 0} of ${text(filings.data.total_count)} filings. Filing dates may differ from event dates.`
+    : "Filing history is loading."));
+  target.append(node("p", "Timeline may be incomplete. Filing descriptions can be registry codes."));
+  const list = node("ul", "");
+  for (const [date, description, source] of entries) {
+    list.append(node("li", `${text(date)} — ${description} (${source})`));
+  }
+  if (!entries.length) list.append(node("li", "No timeline events available yet."));
+  target.append(list);
+}
+
+function displaySource(source) {
+  seenSources[source.id] = source;
+  const ids = {profile: "profile", officers: "officers", "filing-history": "filings", "adverse-media": "media"};
+  const target = document.getElementById(ids[source.id]);
+  target.replaceChildren(node("p", `${source.status.toUpperCase()}: ${source.message}`, "source-status"));
+  const data = source.data;
+  if (source.id === "profile" && data.company_number) {
+    const address = data.registered_office_address;
+    const formattedAddress = address ? Object.values(address).filter(Boolean).join(", ") : null;
+    const details = [
+      ["Name", data.company_name], ["Number", data.company_number],
+      ["Status", data.company_status], ["Incorporated", data.date_of_creation],
+      ["Registered address", formattedAddress],
+      ["Accounts overdue", data.accounts?.overdue],
+      ["Confirmation statement overdue", data.confirmation_statement?.overdue],
+      ["Insolvency history", data.has_insolvency_history],
+    ];
+    const list = node("dl", "");
+    for (const [label, value] of details) list.append(node("dt", label), node("dd", text(value)));
+    target.append(list);
+  } else if (source.id === "officers" && data.items) {
+    target.append(node("p", `Showing ${data.items.length} of ${text(data.total_results)} officers. Active appointment counts include all roles and may include this company.`));
+    const list = node("ul", "");
+    for (const item of data.items) {
+      const count = item.appointments_status === "ok"
+        ? `${item.active_appointments} active appointments`
+        : `Appointment count unavailable: ${item.appointments_status}`;
+      list.append(node("li", `${text(item.name)} — ${text(item.role)} — appointed ${text(item.appointed_on)} — resigned ${text(item.resigned_on)} — ${count}`));
+    }
+    if (!data.items.length) list.append(node("li", "No officers returned."));
+    target.append(list);
+  } else if (source.id === "adverse-media") {
+    target.append(node("p", data.fixture_available
+      ? "Fixture available. No real search was performed."
+      : "No fixture is configured for this company; no real search was performed."));
+  }
+  if (["profile", "filing-history", "officers"].includes(source.id)) displayTimeline();
+}
+
+function displayReport(data, isPending = false) {
+  document.querySelector("#report-status").textContent =
+    isPending
+      ? `Partial report available in ${(data.duration_ms / 1000).toFixed(2)}s; Claude is still processing. Live adverse-media coverage is not included.`
+      : `Report ${data.status.toUpperCase()} in ${(data.duration_ms / 1000).toFixed(2)}s. Live adverse-media coverage is not included.`;
+  const indicators = document.querySelector("#indicators");
+  indicators.replaceChildren();
+  for (const item of data.indicators) {
+    indicators.append(node("p", `${item.rating.toUpperCase()} — ${item.title}: ${item.explanation} (rule ${item.rule_version})`, `rating ${item.rating}`));
+  }
+  const model = document.querySelector("#model");
+  model.replaceChildren(node("p", `Model status: ${data.model_status}`));
+  if (data.structured) {
+    model.append(node("p", "Claude-structured observations; verify against the cited source. Source references do not guarantee factual support."));
+    const company = data.structured.company;
+    const list = node("ul", "");
+    for (const [key, fact] of Object.entries(company)) {
+      list.append(node("li", `${key.replaceAll("_", " ")}: ${text(fact.value)} [${fact.evidence_ids.join(", ") || "no evidence"}]`));
+    }
+    model.append(list);
+    for (const [title, items] of [["Timeline", data.structured.timeline], ["Officers", data.structured.officers], ["Media", data.structured.media]]) {
+      const details = node("details", "");
+      details.append(node("summary", `${title} (${items.length})`));
+      const rows = node("ul", "");
+      for (const item of items) {
+        rows.append(node("li", `${item.date ? item.date + " — " : ""}${item.description || item.name} [${item.evidence_ids.join(", ")}]${item.uncertainty ? " — " + item.uncertainty : ""}`));
+      }
+      details.append(rows);
+      model.append(details);
+    }
+    if (data.structured.limitations.length) {
+      model.append(node("p", `Limitations: ${data.structured.limitations.join(" ")}`));
+    }
+  }
+  const sources = document.querySelector("#sources");
+  sources.replaceChildren(node("p", `Identity field completeness: ${data.completeness.filled}/${data.completeness.total} (${data.completeness.percentage}%). ${data.completeness.definition}`));
+  const list = node("ul", "");
+  for (const source of data.sources) {
+    const item = node("li", `${source.id}: ${source.status} — ${source.message} `);
+    if (source.url) {
+      const link = node("a", "View source");
+      link.href = source.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      item.append(link);
+    }
+    list.append(item);
+  }
+  sources.append(list);
+  document.querySelector("#report-json").textContent = JSON.stringify(data, null, 2);
+}
+
 function showCompany(number) {
   const current = ++generation;
+  if (stream) stream.close();
   matches.hidden = true;
   report.hidden = false;
   message.textContent = "";
-  document.querySelector("#report-title").textContent = `Company ${number}`;
-  sections.replaceChildren();
-
-  const sources = [
-    ["profile", "Companies House: profile"],
-    ["officers", "Companies House: officers"],
-    ["filing-history", "Companies House: filing history"],
-    ["adverse-media", "Adverse media: SIMULATED"],
-  ];
-  for (const [section, title] of sources) {
-    const card = document.createElement("article");
-    const heading = document.createElement("h3");
-    const status = document.createElement("p");
-    const content = document.createElement("pre");
-    heading.textContent = title;
-    status.textContent = "Loading…";
-    card.append(heading, status, content);
-    sections.append(card);
-    getJSON(`/api/company/${encodeURIComponent(number)}/${section}`)
-      .then(data => {
-        if (generation !== current) return;
-        status.textContent = section === "adverse-media"
-          ? "Simulated data only — no real search performed."
-          : "Loaded. Lists show the first 10 results where applicable.";
-        content.textContent = JSON.stringify(data, null, 2);
-      })
-      .catch(error => {
-        if (generation !== current) return;
-        status.textContent = `Unavailable: ${error.message}`;
-      });
-  }
-  const link = document.createElement("a");
+  seenSources = {};
+  const title = document.querySelector("#report-title");
+  title.replaceChildren(document.createTextNode(`Company ${number} `));
+  const link = node("a", "View official Companies House record");
   link.href = `https://find-and-update.company-information.service.gov.uk/company/${encodeURIComponent(number)}`;
   link.target = "_blank";
   link.rel = "noopener noreferrer";
-  link.textContent = "View official Companies House record";
-  document.querySelector("#report-title").append(" ", link);
+  title.append(link);
+  document.querySelector("#report-status").textContent = "Gathering information…";
+  for (const id of ["profile", "filings", "officers", "media"]) document.getElementById(id).textContent = "Loading…";
+  document.querySelector("#indicators").textContent = "Waiting for report…";
+  document.querySelector("#model").textContent = "Waiting for sources…";
+  document.querySelector("#sources").textContent = "Waiting for sources…";
+  document.querySelector("#report-json").textContent = "Waiting for report…";
+
+  stream = new EventSource(`/api/report/${encodeURIComponent(number)}`);
+  const currentStream = stream;
+  currentStream.addEventListener("source", event => {
+    if (generation === current) displaySource(JSON.parse(event.data));
+  });
+  currentStream.addEventListener("model", event => {
+    if (generation === current) document.querySelector("#model").textContent = JSON.parse(event.data).message;
+  });
+  currentStream.addEventListener("partial_report", event => {
+    if (generation === current) displayReport(JSON.parse(event.data), true);
+  });
+  currentStream.addEventListener("report", event => {
+    currentStream.close();
+    if (generation === current) displayReport(JSON.parse(event.data));
+  });
+  currentStream.onerror = () => {
+    currentStream.close();
+    if (generation === current) {
+      document.querySelector("#report-status").textContent = "Report stream interrupted. Displayed source data may be incomplete; retry the search.";
+    }
+  };
 }
 
 form.addEventListener("submit", async event => {
   event.preventDefault();
   const current = ++generation;
+  if (stream) stream.close();
   const query = document.querySelector("#query").value.trim();
   matches.hidden = true;
   report.hidden = true;
@@ -89,9 +222,8 @@ form.addEventListener("submit", async event => {
     for (const item of items) {
       if (!item.company_number) continue;
       const li = document.createElement("li");
-      const button = document.createElement("button");
+      const button = node("button", `${item.title || "Unnamed company"} — ${item.company_number} — ${item.company_status || "status unknown"} — ${item.address_snippet || "address unavailable"}`);
       button.type = "button";
-      button.textContent = `${item.title || "Unnamed company"} — ${item.company_number} — ${item.company_status || "status unknown"} — ${item.address_snippet || "address unavailable"}`;
       button.addEventListener("click", () => showCompany(item.company_number));
       li.append(button);
       matchList.append(li);

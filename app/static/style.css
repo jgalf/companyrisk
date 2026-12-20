@@ -8,3 +8,10 @@ button { cursor: pointer; }
 #match-list button { text-align: left; }
 pre { background: #f4f6f8; overflow: auto; padding: .75rem; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 28rem; }
 h2 a { font-size: .55em; font-weight: normal; }
+dt { font-weight: 600; }
+dd { margin: 0 0 .4rem; }
+.source-status { color: #485968; }
+.rating { border-left: .35rem solid #65717a; padding: .5rem; }
+.rating.red { border-color: #b42318; background: #fff1f0; }
+.rating.amber { border-color: #a45b00; background: #fff7e6; }
+.rating.unknown { border-color: #65717a; background: #f0f2f4; }

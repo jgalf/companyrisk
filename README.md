@@ -1,83 +1,156 @@
 # Company research prototype
 
-An initial, UK-first source-gathering prototype. It looks up Companies House records and shows a
-**simulated** adverse-media fixture. It does not perform a real news search or
-make a risk decision. An empty mock fixture is not evidence that no adverse
-coverage exists.
-
-This is the first milestone, not the completed assignment: LLM structuring,
-evaluation, a consolidated report schema, and broader coverage remain to be
-built. FCA and Gazette integrations are future extensions.
+A UK-first research prototype combining live Companies House records with
+**simulated** adverse-media data. Claude structures an evidence snapshot into
+a validated JSON report. Deterministic demonstration rules flag selected
+facts. The application does not verify a bank account or decide whether a
+payment is safe.
 
 ## Run locally
 
-Requires Python 3.11 or later and a live Companies House REST API key. To use
-the existing `agent` conda environment:
+Requires Python 3.11+, a live Companies House REST API key, and an Anthropic
+API key with access to `claude-haiku-4-5-20251001`. Use your own keys; never
+commit them or paste them into an issue or chat.
 
 ```bash
 conda activate agent
 python -m pip install -r requirements.txt
 ```
 
-Or create a virtual environment and install the same requirements:
+Alternatively, create a Python virtual environment with `python3 -m venv
+.venv`, activate it with `source .venv/bin/activate`, and install the same
+requirements.
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-```
-
-In the same terminal, enter the key without displaying it:
+In the terminal used to start the server, set each key if it is not already
+present:
 
 ```bash
 read -rs COMPANIES_HOUSE_API_KEY
 export COMPANIES_HOUSE_API_KEY
 echo
+read -rs ANTHROPIC_API_KEY
+export ANTHROPIC_API_KEY
+echo
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Paste the key and press Enter after the `read` command. Open
-<http://127.0.0.1:8000>. To stop the server, press Ctrl+C; `unset
-COMPANIES_HOUSE_API_KEY` removes the key from the terminal session.
+After each `read` command, paste the corresponding key and press Enter; input
+is hidden. Open <http://127.0.0.1:8000>. Stop the server with Ctrl+C. The
+environment variables last for that terminal session; `unset
+COMPANIES_HOUSE_API_KEY ANTHROPIC_API_KEY` removes them sooner.
 
-Do not commit or share the key. Each reviewer needs their own key for live
-lookups. The app currently reads only the environment variable; persistent
-secret configuration has not been implemented.
+If the Anthropic key is missing or Claude fails, the UI shows the available
+source data and an explicit model error. Search results and Companies House
+data require the Companies House key. The server sends selected public
+company facts, officer names and roles, filings, and simulated media evidence
+to Anthropic. Check your organisation's data-handling requirements and
+provider terms before using real company data.
 
 ## Try it
 
-The default number, `15259143`, is the Tunic & Co UK Limited example in the
-assignment. Select **Search** to load its company profile, officers, filing
-history, and a labelled mock-media fixture. The empty mock fixture says
-nothing about actual coverage. Alternatively select **Company name** and
-choose a match; the search displays up to 10 candidates.
+Search `15259143` for the Tunic & Co UK Limited example, or select **Company
+name** and choose a candidate. The UI progressively shows Companies House
+details, filings and officer appointments, followed by any Claude report and
+the full JSON.
 
-The three Companies House sections load independently with an eight-second
-timeout per request. Officers and filing history show the first 10 items
-only; the returned metadata indicates whether more items exist. Raw JSON
-is shown for transparency in this initial milestone.
+The adverse-media fixture for Tunic is empty and explicitly simulated; **no
+real media search is performed**. Other company numbers have no configured
+fixture. An empty fixture is not evidence that no adverse media exists.
+Since live media coverage is missing, every report is marked partial.
 
-## Tests
+The report JSON includes fields such as the following (illustrative excerpt):
+
+```json
+{
+  "schema_version": "1.0",
+  "status": "partial",
+  "model_status": "ok",
+  "rules_version": "1.0"
+}
+```
+
+## Architecture
+
+The browser opens one server-sent event stream per report. The backend
+fetches the profile, first 10 officers, first 10 filings, and mock media
+concurrently. For each returned officer, it follows the linked Companies
+House appointments endpoint and requests the number of active appointments.
+Counts include all roles and may include the researched company; they are
+not counts of distinct companies. Missing links, timeouts, truncated lists,
+and individual count failures are marked explicitly.
+
+Sources feed a single evidence snapshot with identifiers and source links.
+The backend sends a bounded subset to Claude once, requesting a Pydantic
+schema through Anthropic structured outputs. It validates the result and
+checks that evidence IDs exist and match the relevant source type. These
+checks do **not** prove that statements are supported by the evidence.
+Registry facts and the demonstration indicators are displayed independently
+of Claude, so model failure doesn't hide successful source data.
+
+The source gathering budget is five seconds. The app then presents a partial
+report while Claude continues, with a 60-second model deadline and automatic
+SDK retries disabled. The final report records total processing duration.
+Name selection, browser/network overhead, provider latency and first-use
+structured-output preparation can exceed the 10-second target; no live
+latency benchmark is claimed. Timeouts preserve partial results. The model
+input is capped at 24,000 bytes and output at 3,000 tokens.
+Prompts, schema, model, fixture set, and rules have version identifiers.
+The SDK version in use does not expose a temperature argument for this API;
+structured output and fixtures reduce variability but do not eliminate it.
+
+## Indicators and completeness
+
+The following illustrative rules are **not a validated fraud policy**:
+
+| Fact | Demonstration rule |
+| --- | --- |
+| Incorporation age | Red under 1 calendar month; amber from 1 to under 10 calendar months; otherwise unknown |
+| Company status | Red if dissolved; otherwise unknown |
+| Missing or invalid fact | Unknown |
+
+Age is calculated as of the report's UTC assessment date, with calendar
+month boundaries. Unknown does not mean safe, and no green or overall risk
+score is produced. No adverse-media rating is inferred from simulated data.
+
+Completeness is the percentage of five Companies House profile fields
+present: name, number, status, incorporation date, and registered address.
+It measures available identity fields, not source coverage, factual
+quality, risk, or confidence.
+
+## Tests and evaluation
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-Tests simulate Companies House responses and require no API key or internet.
-They do not demonstrate live Companies House connectivity.
+The tests use mocked Companies House and Anthropic responses; no keys or
+network are required. They cover model schema calls, invalid evidence
+references, rule boundaries, source errors, timeout and partial reports.
 
-## Design and limitations
+An optional small evaluation sends **fictional fixture data** to Anthropic
+and incurs API usage:
 
-FastAPI serves the browser and exposes separate endpoints for search, company
-data, and the mock source. The browser requests each section concurrently and
-displays its success or error independently. Companies House credentials stay
-on the server. Search by name requires the user to select a result rather
-than silently assuming an identity.
+```bash
+python -m evaluation.run
+```
 
-The simulated source is keyed by company number. The Tunic fixture is empty;
-other companies have no configured fixture.
-Results are not comprehensive, source data can change, and there is no
-guarantee that all live requests finish within 10 seconds. We have not yet
-measured latency. A trading name may not match the registered name. No
-director appointment counts, cross-source identity verification, automatic
-risk score, or legal conclusions are provided.
+It compares selected expected facts and evidence references across two
+versioned cases and reports individual checks. It is not a substitute for
+reviewing whether model observations are supported. One run on 2026-12-20
+with fixture version 1.0, prompt 1.0, and Haiku 4.5 passed 14/14 checks across
+both cases. This small synthetic sample is not a general model-quality
+measurement; repeated outputs can vary.
+
+## Limitations
+
+Company names can be ambiguous and trading names may not match the register.
+The UI requires user selection from up to 10 name-search matches. It does
+not yet accept both identifiers together. Filing descriptions can be
+Companies House enumeration codes rather than readable prose. Events and
+officer lists are capped, and a filing date may differ from the date of the
+underlying event. Companies House data can itself be incomplete.
+
+Adverse media, FCA and Gazette are not live integrations. There is no
+cross-source identity verification, confirmation of payee, production risk
+policy or automated decision. Live source changes and model variability can
+change results, so repeated live runs are not guaranteed identical.

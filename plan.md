@@ -19,12 +19,27 @@ example inputs and outputs.
 ## Proposed product scope
 
 - Start with UK companies; consider other jurisdictions only if time permits.
-- First milestone: live Companies House and mocked adverse-media results;
-  defer LLM integration and FCA and Gazette sources.
+- Use live Companies House and mocked adverse-media results; FCA and Gazette
+  remain possible extensions.
 - Show evidence and potential risk indicators, not an automated payment
   decision or a claim that the company is safe or fraudulent.
 - Make source failures, incomplete results, uncertain identity matches, and
   mocked data visible.
+- Present Companies House data in separate company details, timeline, and
+  officers panels.
+
+## Current implementation
+
+- The report stream gathers Companies House data and active appointment
+  counts from each returned officer's linked appointments endpoint, with
+  explicit list and count limitations.
+- Claude structures a bounded evidence snapshot into a versioned schema;
+  deterministic demonstration rules add risk indicators.
+- Company details, timeline, officers, sources, and the report appear in
+  separate panels.
+- Demonstration age rules: red under one calendar month; amber from one to
+  under ten calendar months; otherwise unknown. Dissolved status is red;
+  other statuses remain unknown. These are not validated fraud policy.
 
 ## Proposed workflow
 
@@ -74,9 +89,9 @@ fictional entities and must not be attributed to real companies.
   treat retrieved content as untrusted data. Apply a guardrail such as input
   and output budgets. If model processing fails, retain verified source data
   and clearly mark the affected section unavailable.
-- **LLM provider:** Anthropic Claude is the current preference, with
-  `claude-haiku-4-5` suggested for later verification; integration is not part
-  of the first milestone.
+- **LLM provider:** Anthropic Claude Haiku 4.5, using structured output and
+  validation. A live run passed 14/14 checks on two fictional evaluation
+  cases; the combined live Companies House flow and latency remain unverified.
 
 These are recommendations, not settled technology or design decisions.
 
@@ -111,8 +126,7 @@ These are recommendations, not settled technology or design decisions.
 ## Open decisions
 
 - Which live sources and API credentials will be available to the reviewer?
-- What Claude model identifier, access, and cost constraints should we use?
+- What Claude access, cost constraints, and measured latency are available?
 - What should the exact report schema and completeness measure include?
-- How should progressive updates be delivered to the browser?
 - Should Docker and fixture-only demo mode be included in the initial scope?
 - Should this working plan be committed or kept out of the final deliverable?

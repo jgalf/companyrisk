@@ -1,0 +1,56 @@
+import asyncio
+import json
+from pathlib import Path
+from typing import Any
+
+from app.llm import MODEL, PROMPT_VERSION, ModelError, structure_report
+from app.models import Evidence, StructuredReport
+
+
+def score_case(case: dict[str, Any], report: StructuredReport) -> list[tuple[str, bool]]:
+    checks = [
+        (f"company.{name}", getattr(report.company, name).value == expected)
+        for name, expected in case["expected_facts"].items()
+    ]
+    media_refs = {ref for item in report.media for ref in item.evidence_ids}
+    checks.extend(
+        (f"timeline date and type for {expected['evidence_id']}",
+         any(expected["evidence_id"] in item.evidence_ids and
+             item.date == expected["date"] and item.date_type == expected["date_type"]
+             for item in report.timeline))
+        for expected in case["expected_timeline"]
+    )
+    checks.extend((f"media cites {ref}", ref in media_refs)
+                  for ref in case["required_media_evidence"])
+    if case["forbid_media"]:
+        checks.append(("no unsupported media", not report.media))
+    elif case["required_media_evidence"]:
+        checks.append(("media uncertainty included",
+                       all(item.uncertainty.strip() for item in report.media)))
+    return checks
+
+
+async def main() -> int:
+    data = json.loads((Path(__file__).parent / "cases.json").read_text())
+    print(f"Fixture version: {data['version']}; prompt: {PROMPT_VERSION}; model: {MODEL}")
+    passed = total = errors = 0
+    for case in data["cases"]:
+        try:
+            evidence = [Evidence.model_validate(item) for item in case["evidence"]]
+            report = await asyncio.wait_for(structure_report(evidence, case["source_notes"]), 30)
+        except (ModelError, TimeoutError) as exc:
+            print(f"{case['id']}: ERROR ({exc})")
+            errors += 1
+            continue
+        checks = score_case(case, report)
+        for name, ok in checks:
+            print(f"{case['id']}: {'PASS' if ok else 'FAIL'} {name}")
+        passed += sum(ok for _, ok in checks)
+        total += len(checks)
+    print(f"Passed {passed}/{total} completed checks; {errors} case(s) errored.")
+    print("These checks are a small fixture evaluation, not a guarantee of factual accuracy.")
+    return 0 if not errors and passed == total else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(asyncio.run(main()))
