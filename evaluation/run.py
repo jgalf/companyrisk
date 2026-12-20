@@ -1,10 +1,12 @@
 import asyncio
 import json
 from pathlib import Path
+from datetime import date
 from typing import Any
 
 from app.llm import MODEL, PROMPT_VERSION, ModelError, structure_report
 from app.models import Evidence, StructuredReport
+from app.rules import assess
 
 
 def score_case(case: dict[str, Any], report: StructuredReport) -> list[tuple[str, bool]]:
@@ -27,6 +29,9 @@ def score_case(case: dict[str, Any], report: StructuredReport) -> list[tuple[str
     elif case["required_media_evidence"]:
         checks.append(("media uncertainty included",
                        all(item.uncertainty.strip() for item in report.media)))
+    for indicator_id in case["expected_flagged_indicators"]:
+        checks.append((f"risk findings cite indicator {indicator_id}",
+                       any(indicator_id in item.indicator_ids for item in report.risk_findings)))
     return checks
 
 
@@ -37,7 +42,11 @@ async def main() -> int:
     for case in data["cases"]:
         try:
             evidence = [Evidence.model_validate(item) for item in case["evidence"]]
-            report = await asyncio.wait_for(structure_report(evidence, case["source_notes"]), 30)
+            profile = next((item.data for item in evidence if item.source_id == "profile"), {})
+            indicators = assess(profile, date(2024, 6, 1))
+            report = await asyncio.wait_for(
+                structure_report(evidence, case["source_notes"], indicators), 60
+            )
         except (ModelError, TimeoutError) as exc:
             print(f"{case['id']}: ERROR ({exc})")
             errors += 1

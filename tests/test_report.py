@@ -32,7 +32,7 @@ def example_structured():
             "registered_address": fact(None),
             "accounts_overdue": fact(None),
         },
-        "timeline": [], "officers": [], "media": [],
+        "timeline": [], "officers": [], "media": [], "risk_findings": [],
         "limitations": ["No real adverse-media search."],
     }
 
@@ -65,18 +65,38 @@ class ReferenceTests(unittest.TestCase):
         output["company"]["name"]["evidence_ids"] = ["invented"]
         report = StructuredReport.model_validate(output)
         with self.assertRaises(llm.ModelError):
-            llm.validate_references(report, self.evidence)
+            llm.validate_references(report, self.evidence, [])
 
         output = example_structured()
         output["media"] = [{"description": "A claim", "uncertainty": "Unknown", "evidence_ids": ["profile"]}]
         with self.assertRaises(llm.ModelError):
-            llm.validate_references(StructuredReport.model_validate(output), self.evidence)
+            llm.validate_references(StructuredReport.model_validate(output), self.evidence, [])
+
+    def test_findings_must_cite_evidence_and_cover_flagged_indicators(self):
+        indicators = assess({"company_status": "dissolved"}, date(2024, 1, 1))
+        output = example_structured()
+        with self.assertRaisesRegex(llm.ModelError, "omitted"):
+            llm.validate_references(StructuredReport.model_validate(output), self.evidence, indicators)
+
+        output["risk_findings"] = [{
+            "title": "Dissolved", "explanation": "The company is dissolved.",
+            "evidence_ids": ["profile"], "indicator_ids": ["status"],
+        }]
+        llm.validate_references(StructuredReport.model_validate(output), self.evidence, indicators)
+        output["risk_findings"][0]["indicator_ids"] = ["age"]
+        with self.assertRaisesRegex(llm.ModelError, "invalid or unsupported"):
+            llm.validate_references(StructuredReport.model_validate(output), self.evidence, indicators)
+        output["risk_findings"][0]["indicator_ids"] = ["status"]
+        output["risk_findings"][0]["evidence_ids"] = ["invented"]
+        with self.assertRaisesRegex(llm.ModelError, "not supplied"):
+            llm.validate_references(StructuredReport.model_validate(output), self.evidence, indicators)
 
     def test_evaluation_detects_wrong_facts_and_unsupported_media(self):
         case = {
             "expected_facts": {"name": "Different Company"},
             "expected_timeline": [],
             "required_media_evidence": [],
+            "expected_flagged_indicators": [],
             "forbid_media": True,
         }
         checks = dict(score_case(case, StructuredReport.model_validate(example_structured())))
@@ -111,11 +131,14 @@ class AsyncReportTests(unittest.IsolatedAsyncioTestCase):
                              data={"company_name": "Example Fixture Ltd"})]
         with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key"}), \
              patch("app.llm.anthropic.AsyncAnthropic", side_effect=client_factory):
-            report = await llm.structure_report(evidence, [])
+            indicators = assess({}, date(2024, 1, 1))
+            report = await llm.structure_report(evidence, [], indicators)
         self.assertEqual(report.company.name.value, "Example Fixture Ltd")
         self.assertEqual(requests[0]["model"], llm.MODEL)
         self.assertEqual(requests[0]["output_config"]["format"]["type"], "json_schema")
         self.assertIn("untrusted data", requests[0]["system"])
+        payload = json.loads(requests[0]["messages"][0]["content"])
+        self.assertEqual(payload["demonstration_indicators"], [item.model_dump() for item in indicators])
         self.assertNotIn("test-key", json.dumps(requests[0]))
         self.assertGreater(client_options[0]["timeout"], 4)
 

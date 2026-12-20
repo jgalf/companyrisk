@@ -50,8 +50,9 @@ provider terms before using real company data.
 
 Search `15259143` for the Tunic & Co UK Limited example, or select **Company
 name** and choose a candidate. The UI progressively shows Companies House
-details, filings and officer appointments, followed by any Claude report and
-the full JSON.
+source status, details, filings and officer appointments. A Claude risk
+synthesis follows when available, with expandable evidence and source links;
+the full structured JSON remains available separately.
 
 The adverse-media fixture for Tunic is empty and explicitly simulated; **no
 real media search is performed**. Other company numbers have no configured
@@ -62,7 +63,7 @@ The report JSON includes fields such as the following (illustrative excerpt):
 
 ```json
 {
-  "schema_version": "1.0",
+  "schema_version": "2.0",
   "status": "partial",
   "model_status": "ok",
   "rules_version": "1.0"
@@ -81,9 +82,13 @@ and individual count failures are marked explicitly.
 
 Sources feed a single evidence snapshot with identifiers and source links.
 The backend sends a bounded subset to Claude once, requesting a Pydantic
-schema through Anthropic structured outputs. It validates the result and
-checks that evidence IDs exist and match the relevant source type. These
-checks do **not** prove that statements are supported by the evidence.
+schema through Anthropic structured outputs. Claude receives both source
+evidence and the deterministic indicators, and explains potential risks
+with evidence references. The backend checks that evidence IDs exist, match
+the relevant source type, and that findings cover each red or amber
+indicator with supporting references. These checks do **not** prove that
+statements are supported by the evidence or that all risks were found.
+An empty synthesis does not mean the company is safe.
 Registry facts and the demonstration indicators are displayed independently
 of Claude, so model failure doesn't hide successful source data.
 
@@ -92,7 +97,9 @@ report while Claude continues, with a 60-second model deadline and automatic
 SDK retries disabled. The final report records total processing duration.
 Name selection, browser/network overhead, provider latency and first-use
 structured-output preparation can exceed the 10-second target; no live
-latency benchmark is claimed. Timeouts preserve partial results. The model
+latency benchmark is claimed. One live Tunic run returned the final report
+in 15.36 seconds; this single observation does not establish typical latency.
+Timeouts preserve partial results. The model
 input is capped at 24,000 bytes and output at 3,000 tokens.
 Prompts, schema, model, fixture set, and rules have version identifiers.
 The SDK version in use does not expose a temperature argument for this API;
@@ -134,12 +141,13 @@ and incurs API usage:
 python -m evaluation.run
 ```
 
-It compares selected expected facts and evidence references across two
+It compares selected expected facts, evidence references, and flagged
+indicator coverage across two
 versioned cases and reports individual checks. It is not a substitute for
 reviewing whether model observations are supported. One run on 2026-12-20
-with fixture version 1.0, prompt 1.0, and Haiku 4.5 passed 14/14 checks across
-both cases. This small synthetic sample is not a general model-quality
-measurement; repeated outputs can vary.
+with fixture version 1.1 and prompt 2.0 passed 16/16 checks.
+This small synthetic sample is not a general model-quality measurement;
+repeated outputs can vary.
 
 ## Limitations
 

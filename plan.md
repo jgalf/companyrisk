@@ -1,132 +1,100 @@
-# Company risk research prototype: working plan
+# Company risk prototype: working plan
 
-This is a working document for the take-home assignment. Proposed choices are
-not final until agreed.
+This is the shared handoff for a take-home assignment. The brief asks for a
+company research prototype with multiple sources, LLM-structured JSON, a
+minimal UI, progressive results, reproducibility, and a simple quality or
+completeness measure. It permits mocked sources and recommends spending no
+more than 3-4 hours. See [README.md](README.md) for running instructions.
 
-## Goal and constraints
+## Agreed scope and product decisions
 
-Build a prototype that gathers and structures information useful for assessing
-the risk of a company receiving a payment. It should accept a company name or
-registration number, gather data from multiple internet sources, use an LLM to
-produce consistently structured information, and provide a minimal UI.
-
-The brief asks for results within 10 seconds in most cases, progressive
-updates, reproducibility, a simple quality or completeness measure, and
-extensible sources. It allows mocked sources and recommends spending no more
-than 3-4 hours. The deliverables include runnable source code, a README, and
-example inputs and outputs.
-
-## Proposed product scope
-
-- Start with UK companies; consider other jurisdictions only if time permits.
-- Use live Companies House and mocked adverse-media results; FCA and Gazette
-  remain possible extensions.
-- Show evidence and potential risk indicators, not an automated payment
-  decision or a claim that the company is safe or fraudulent.
-- Make source failures, incomplete results, uncertain identity matches, and
-  mocked data visible.
-- Present Companies House data in separate company details, timeline, and
-  officers panels.
+- Start with UK companies, live Companies House data, and a clearly labelled
+  simulated adverse-media source. FCA and Gazette are possible extensions.
+- Show evidence and potential indicators, not an automated payment decision.
+  The system cannot verify that a recipient's bank account belongs to the
+  company, or establish that a payment is safe.
+- Do not attribute fictional allegations to real companies. The Tunic & Co UK
+  Limited mock-media fixture is empty; it is **not** a real search or evidence
+  that adverse coverage does not exist.
+- For objective facts, use versioned deterministic RAG rules rather than
+  allowing the LLM to choose ratings. Missing or unsupported facts are
+  unknown; green is not currently used. These are demonstration thresholds,
+  not validated fraud policy.
 
 ## Current implementation
 
-- The report stream gathers Companies House data and active appointment
-  counts from each returned officer's linked appointments endpoint, with
-  explicit list and count limitations.
-- Claude structures a bounded evidence snapshot into a versioned schema;
-  deterministic demonstration rules add risk indicators.
-- Company details, timeline, officers, sources, and the report appear in
-  separate panels.
-- Demonstration age rules: red under one calendar month; amber from one to
-  under ten calendar months; otherwise unknown. Dissolved status is red;
-  other statuses remain unknown. These are not validated fraud policy.
+- Python/FastAPI serves a browser UI and streams source results. Users can
+  search by a company name **or** registration number; name results require
+  explicit selection. Entering both identifiers together is not implemented.
+- Companies House provides company details, the first 10 filings, and the
+  first 10 officers. The UI displays separate details, timeline and officer
+  panels, plus source statuses and expandable report JSON.
+- For returned officers, the app follows their linked Companies House
+  appointments endpoints and reports **active appointment counts**, not
+  distinct company counts. Counts include all officer roles and can include
+  the researched company. Missing data, errors, timeouts and truncation are
+  surfaced.
+- Claude Haiku 4.5 structures a bounded snapshot of available evidence into
+  versioned Pydantic JSON models. Evidence IDs and source types are checked,
+  but valid references alone do not prove a claim is supported. Raw source
+  facts remain visible if the model fails.
+- Example rules: incorporation under one calendar month is red; one to under
+  ten months is amber; ten months or more is unknown. Dissolved status is
+  red; other statuses are unknown. Age is assessed using the report's UTC
+  date. There is no overall risk score.
+- Completeness is the percentage of five Companies House identity fields
+  populated: name, number, status, incorporation date and address. It is not
+  a risk score, source-coverage measure or factual-quality guarantee.
+- The source budget is five seconds. A partial report is shown while Claude
+  continues, with a 60-second model deadline and no automatic SDK retries.
+  Final reports are marked partial because there is no live media search.
+  The target of results within 10 seconds has not been benchmarked.
 
-## Proposed workflow
+## Verification and handoff
 
-1. The user enters a company name, registration number, or both; jurisdiction
-   defaults to GB.
-2. Resolve the company against an authoritative registry. If several matches
-   are plausible, let the user select one. Flag conflicting identifiers and
-   allow the user to revise a search with no match.
-3. Gather relevant information from independent sources concurrently, using
-   timeouts and showing source-level progress.
-4. Parse structured registry data deterministically. Use an LLM to structure
-   unstructured evidence into a validated schema, with references and
-   uncertainty.
-5. Show a readable report and its underlying JSON. Clearly indicate when
-   results are complete, partial, or failed.
+- The user verified that their live Companies House REST key works and that
+  the earlier local app retrieved company data. The example registration
+  number is `15259143` (Tunic & Co UK Limited).
+- A live Claude fixture evaluation passed 14/14 checks across two fictional
+  cases using fixture version 1.0, prompt 1.0 and Haiku 4.5. This is a small
+  targeted check, not a general model-quality assessment.
+- The user then reported `Claude request timed out` for the live app. The
+  app had a four-second model timeout; it was changed to 60 seconds with an
+  early partial report. **The user has not yet retested this fix against live
+  Companies House data.** The longer deadline may still be exceeded.
+- After that change, 18 automated tests passed, including simulated slow
+  model responses, timeout handling and stream cancellation. An isolated
+  browser check covered the missing-credentials flow, not the live Claude
+  success path. Pylance checks previously timed out; Python compilation passed.
+- The latest work was committed by the user; the worktree was clean when this
+  handoff was written. Check `git status --short` again before making changes.
+- Keep keys out of chat and source control. The `agent` conda environment is
+  available locally; each reviewer needs their own keys for live sources.
 
-Searching by a trading name may require additional evidence to establish the
-link to a registered company; do not assume the names refer to the same entity.
+## Priorities next
 
-## Candidate sources
+1. Restart the app as described in the README and **retest Tunic live**.
+   Confirm the partial report appears, Claude eventually returns, and the UI
+   shows evidence-backed output. If it fails, inspect the displayed error
+   without sharing credentials.
+2. Measure time to useful source data and final report on several runs; assess
+   whether the 10-second target is met in practice. Do not equate an early
+   partial report with a completed LLM report.
+3. Review the structured results and fixture evaluation for factual support,
+   uncertainty, identity matching and misleading indicators. Improve tests or
+   the prompt only where the evidence shows a problem.
+4. Consider usability and gaps: name/number conflicts, filing-description
+   enumeration codes, timeline and officer pagination, fixture/demo mode,
+   and reviewer setup. Add FCA or Gazette only if time permits.
 
-| Source | Proposed use | Access and limitations to verify |
-| --- | --- | --- |
-| Companies House | UK company identity, status, incorporation, filings, and officers | Live REST key tested successfully; check pagination and current versus historical appointments |
-| News or adverse-media search | Find potentially relevant coverage and scam reports | Agreed: use mocked search results, clearly labelled as synthetic |
-| The Gazette | Possible insolvency and other official notices | Candidate mock; a notice needs careful matching to the correct company |
-| FCA warnings | Possible regulatory warnings about relevant firms | Candidate mock; lack of a warning does not imply a firm is safe or regulated |
-| Fixture or mocked source | Reproducible development and demonstration | Must be labelled clearly and not confused with live evidence |
-| Trustpilot | Possible supplementary context | API access and terms; reviews do not establish misconduct |
+## Open decisions and limitations
 
-Public UK company tax filings should not be assumed available. Avoid relying
-on direct scraping of Google results. Any additional mocked sources and the
-overall fallback strategy remain open. Synthetic allegations should use
-fictional entities and must not be attributed to real companies.
-
-## Proposed system design
-
-- **UI:** A minimal browser interface served locally, with company selection,
-  progressive source statuses, a report, and an expandable JSON view.
-- **Backend:** Python and FastAPI are candidates; expose a simple interface
-  for company identification, source retrieval, and report status.
-- **Sources:** Each adapter returns evidence, provenance, retrieval time, and
-  an explicit success, failure, or timeout status. Keep adding sources simple.
-- **Report:** Use a versioned schema for company identity, facts, potential
-  indicators, supporting evidence, source statuses, and completeness.
-- **LLM:** Restrict it to supplied evidence, require schema-valid output, and
-  treat retrieved content as untrusted data. Apply a guardrail such as input
-  and output budgets. If model processing fails, retain verified source data
-  and clearly mark the affected section unavailable.
-- **LLM provider:** Anthropic Claude Haiku 4.5, using structured output and
-  validation. A live run passed 14/14 checks on two fictional evaluation
-  cases; the combined live Companies House flow and latency remain unverified.
-
-These are recommendations, not settled technology or design decisions.
-
-## Non-functional approach
-
-- **Latency:** Run independent sources in parallel, set per-source timeouts,
-  and measure time to useful results and completion. Aim for a useful result
-  or explicitly partial report within 10 seconds in most cases; external
-  services and interactive disambiguation can affect timing.
-- **Reproducibility:** Version the schema and prompts, record model and
-  retrieval details, use stable ordering and low-variance model settings
-  where supported, and test with saved fixtures. Live sources and model
-  responses can still change.
-- **Evaluation:** Report field completeness separately from risk or
-  confidence. Use a small set of labelled examples to check evidence support,
-  identity handling, and failure cases.
-- **Portability:** Document the Python version, dependencies, environment
-  variables, and run commands. Consider a Dockerfile if time permits. Never
-  store API keys in the repository.
-
-## Proposed implementation order
-
-1. Agree on identity matching, source access, and the report's scope.
-2. Define the report schema and source interfaces, including failure states.
-3. Build an end-to-end path with registry data and an unstructured second
-   source or clearly labelled fixture.
-4. Add progressive updates, timeouts, LLM validation, and partial-result
-   handling.
-5. Add focused tests and example inputs and outputs; document setup,
-   architecture, measured behavior, trade-offs, and next steps in the README.
-
-## Open decisions
-
-- Which live sources and API credentials will be available to the reviewer?
-- What Claude access, cost constraints, and measured latency are available?
-- What should the exact report schema and completeness measure include?
-- Should Docker and fixture-only demo mode be included in the initial scope?
-- Should this working plan be committed or kept out of the final deliverable?
+- Confirm the exact report fields, evidence presentation and completeness
+  definition are sufficient for the assignment.
+- Decide whether to support both identifiers together and how to handle
+  conflicting or trading names.
+- Decide whether Docker or a fixture-only demo mode is worth including.
+- Decide whether this working plan belongs in the final submission. The
+  assignment file is intentionally ignored; do not commit it without permission.
+- Broader live-source coverage, payee verification, production risk rules,
+  high-volume scaling and multi-jurisdiction support are out of scope for now.

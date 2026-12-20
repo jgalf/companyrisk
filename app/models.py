@@ -62,11 +62,19 @@ class MediaItem(StrictModel):
     evidence_ids: list[str] = Field(min_length=1)
 
 
+class RiskFinding(StrictModel):
+    title: str
+    explanation: str
+    evidence_ids: list[str] = Field(min_length=1)
+    indicator_ids: list[str]
+
+
 class StructuredReport(StrictModel):
     company: CompanyFacts
     timeline: list[TimelineItem]
     officers: list[OfficerItem]
     media: list[MediaItem]
+    risk_findings: list[RiskFinding]
     limitations: list[str]
 
 

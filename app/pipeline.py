@@ -134,13 +134,14 @@ async def report_events(number: str) -> AsyncIterator[str]:
         evidence = build_evidence(sources)
         profile = results["profile"].data
         assessed_at = datetime.now(timezone.utc)
+        indicators = assess(profile, assessed_at.date())
 
         def make_report(model_status: str, structured: StructuredReport | None = None) -> Report:
             return Report(
-                schema_version="1.0", status="partial", company_number=number,
+                schema_version="2.0", status="partial", company_number=number,
                 generated_at=now(), assessment_date=assessed_at.date().isoformat(),
                 sources=sources, evidence=evidence, structured=structured,
-                model_status=model_status, indicators=assess(profile, assessed_at.date()),
+                model_status=model_status, indicators=indicators,
                 completeness=completeness(profile), prompt_version=llm.PROMPT_VERSION,
                 model=llm.MODEL, rules_version=RULES_VERSION,
                 duration_ms=round((time.monotonic() - started) * 1000),
@@ -149,16 +150,16 @@ async def report_events(number: str) -> AsyncIterator[str]:
         structured = None
         model_status = "Not run: company identity could not be verified."
         if profile:
-            yield event("model", {"status": "processing", "message": "Structuring the evidence with Claude."})
+            yield event("model", {"status": "processing", "message": "Claude is synthesizing the evidence and demonstration indicators."})
             yield event("partial_report", make_report("Claude is processing.").model_dump(mode="json"))
             notes = [{"id": s.id, "status": s.status, "message": s.message} for s in sources]
             model_started = time.monotonic()
-            model_task = asyncio.create_task(llm.structure_report(evidence, notes))
+            model_task = asyncio.create_task(llm.structure_report(evidence, notes, indicators))
             try:
                 done, _ = await asyncio.wait({model_task}, timeout=min(MODEL_PROGRESS_INTERVAL, MODEL_BUDGET))
                 if not done:
                     yield event("model", {"status": "processing",
-                                          "message": "Claude is still processing; source results are available above."})
+                                          "message": "Claude is still processing; source results are available below."})
                 remaining = max(0, MODEL_BUDGET - (time.monotonic() - model_started))
                 structured = await asyncio.wait_for(model_task, remaining)
                 model_status = "ok"

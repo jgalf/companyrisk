@@ -89,8 +89,33 @@ function displaySource(source) {
     target.append(node("p", data.fixture_available
       ? "Fixture available. No real search was performed."
       : "No fixture is configured for this company; no real search was performed."));
+    for (const item of data.results || []) {
+      target.append(node("p", `Simulated: ${text(item.title)} — ${text(item.excerpt)}`));
+    }
   }
   if (["profile", "filing-history", "officers"].includes(source.id)) displayTimeline();
+  displaySourceStatus();
+}
+
+function displaySourceStatus(completeness = null) {
+  const sources = document.querySelector("#sources");
+  sources.replaceChildren(node("p", completeness
+    ? `Identity field completeness: ${completeness.filled}/${completeness.total} (${completeness.percentage}%). ${completeness.definition}`
+    : "Identity field completeness will be calculated when source gathering finishes."));
+  const list = node("ul", "");
+  for (const id of ["profile", "officers", "filing-history", "adverse-media"]) {
+    const source = seenSources[id];
+    const item = node("li", source ? `${source.id}: ${source.status} — ${source.message} ` : `${id}: loading`);
+    if (source?.url) {
+      const link = node("a", "View source");
+      link.href = source.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      item.append(link);
+    }
+    list.append(item);
+  }
+  sources.append(list);
 }
 
 function displayReport(data, isPending = false) {
@@ -106,42 +131,43 @@ function displayReport(data, isPending = false) {
   const model = document.querySelector("#model");
   model.replaceChildren(node("p", `Model status: ${data.model_status}`));
   if (data.structured) {
-    model.append(node("p", "Claude-structured observations; verify against the cited source. Source references do not guarantee factual support."));
-    const company = data.structured.company;
-    const list = node("ul", "");
-    for (const [key, fact] of Object.entries(company)) {
-      list.append(node("li", `${key.replaceAll("_", " ")}: ${text(fact.value)} [${fact.evidence_ids.join(", ") || "no evidence"}]`));
+    model.append(node("p", "Claude's potential risk findings are not a payment decision. Verify each against its evidence; valid references do not guarantee the explanation is supported."));
+    if (!data.structured.risk_findings.length) {
+      model.append(node("p", "No potential risk findings were identified in the supplied evidence. This does not mean the company has no risks or is safe."));
     }
-    model.append(list);
-    for (const [title, items] of [["Timeline", data.structured.timeline], ["Officers", data.structured.officers], ["Media", data.structured.media]]) {
-      const details = node("details", "");
-      details.append(node("summary", `${title} (${items.length})`));
-      const rows = node("ul", "");
-      for (const item of items) {
-        rows.append(node("li", `${item.date ? item.date + " — " : ""}${item.description || item.name} [${item.evidence_ids.join(", ")}]${item.uncertainty ? " — " + item.uncertainty : ""}`));
+    for (const finding of data.structured.risk_findings) {
+      model.append(node("h4", finding.title), node("p", finding.explanation));
+      if (finding.evidence_ids.some(id => {
+        const evidence = data.evidence.find(item => item.id === id);
+        return data.sources.some(source => source.id === evidence.source_id && source.status === "simulated");
+      })) {
+        model.append(node("p", "This finding cites simulated evidence, not a real media search.", "source-status"));
       }
-      details.append(rows);
+      if (finding.indicator_ids.length) {
+        model.append(node("p", `Demonstration indicators: ${finding.indicator_ids.join(", ")}`));
+      }
+      const details = node("details", "");
+      details.append(node("summary", "Evidence and sources"));
+      for (const id of finding.evidence_ids) {
+        const evidence = data.evidence.find(item => item.id === id);
+        const source = data.sources.find(item => item.id === evidence.source_id);
+        const label = `${id} — ${evidence.source_id}${source?.status === "simulated" ? " (simulated)" : ""}`;
+        details.append(node("p", label), node("pre", JSON.stringify(evidence.data, null, 2)));
+        if (evidence.url) {
+          const link = node("a", "View source");
+          link.href = evidence.url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          details.append(link);
+        }
+      }
       model.append(details);
     }
     if (data.structured.limitations.length) {
       model.append(node("p", `Limitations: ${data.structured.limitations.join(" ")}`));
     }
   }
-  const sources = document.querySelector("#sources");
-  sources.replaceChildren(node("p", `Identity field completeness: ${data.completeness.filled}/${data.completeness.total} (${data.completeness.percentage}%). ${data.completeness.definition}`));
-  const list = node("ul", "");
-  for (const source of data.sources) {
-    const item = node("li", `${source.id}: ${source.status} — ${source.message} `);
-    if (source.url) {
-      const link = node("a", "View source");
-      link.href = source.url;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      item.append(link);
-    }
-    list.append(item);
-  }
-  sources.append(list);
+  displaySourceStatus(data.completeness);
   document.querySelector("#report-json").textContent = JSON.stringify(data, null, 2);
 }
 

@@ -1,5 +1,5 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "cases": [
     {
       "id": "missing-media",
@@ -32,6 +32,7 @@
       },
       "expected_timeline": [],
       "required_media_evidence": [],
+      "expected_flagged_indicators": ["age"],
       "forbid_media": true
     },
     {
@@ -88,6 +89,7 @@
         }
       ],
       "required_media_evidence": ["adverse-media-0"],
+      "expected_flagged_indicators": ["status"],
       "forbid_media": false
     }
   ]
