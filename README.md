@@ -1,7 +1,7 @@
 # Company research prototype
 
-A UK-first research prototype combining live Companies House records with
-**simulated** adverse-media data. Claude structures an evidence snapshot into
+A UK-first research prototype combining live Companies House records, GOV.UK
+SFO case search and **simulated** adverse-media data. Claude structures an evidence snapshot into
 a validated JSON report. Deterministic demonstration rules flag selected
 facts. The application does not verify a bank account or decide whether a
 payment is safe.
@@ -42,8 +42,9 @@ COMPANIES_HOUSE_API_KEY ANTHROPIC_API_KEY` removes them sooner.
 If the Anthropic key is missing or Claude fails, the UI shows the available
 source data and an explicit model error. Search results and Companies House
 data require the Companies House key. The server sends selected public
-company facts, officer names and roles, filings, and simulated media evidence
-to Anthropic. Check your organisation's data-handling requirements and
+company facts, officer names and roles, filings, SFO case search results,
+simulated media evidence, and source statuses to Anthropic. The registered company name is also sent
+to GOV.UK for SFO case search. Check your organisation's data-handling requirements and
 provider terms before using real company data.
 
 ## Try it
@@ -54,6 +55,17 @@ source status, details, filings and officer appointments. A Claude risk
 synthesis follows when available, with expandable evidence and source links;
 the full structured JSON remains available separately.
 
+The SFO section searches GOV.UK case pages using the registered company
+name without a final Limited, Ltd, PLC or LLP suffix, as a quoted phrase.
+It shows up to 10 results with links and descriptions, and links to the
+GOV.UK SFO case finder from the source status. These are
+unverified search leads and can be unrelated; check the original case and
+company identity before drawing conclusions. A case may concern a victim,
+an individual, an allegation or a concluded matter. A search with no results
+does not establish that no case exists. This search does not cover every SFO
+publication or all adverse media, and phrase search can miss trading names or
+other variants. No additional API key is required.
+
 The adverse-media fixture for Tunic is empty and explicitly simulated; **no
 real media search is performed**. Other company numbers have no configured
 fixture. An empty fixture is not evidence that no adverse media exists.
@@ -63,7 +75,7 @@ The report JSON includes fields such as the following (illustrative excerpt):
 
 ```json
 {
-  "schema_version": "2.0",
+  "schema_version": "3.0",
   "status": "partial",
   "model_status": "ok",
   "rules_version": "1.0"
@@ -74,14 +86,16 @@ The report JSON includes fields such as the following (illustrative excerpt):
 
 The browser opens one server-sent event stream per report. The backend
 fetches the profile, first 10 officers, first 10 filings, and mock media
-concurrently. For each returned officer, it follows the linked Companies
+concurrently. Once the profile is available, it searches the GOV.UK Search
+API for SFO case pages using the registered name, within the same source
+deadline. For each returned officer, it follows the linked Companies
 House appointments endpoint and requests the number of active appointments.
 Counts include all roles and may include the researched company; they are
 not counts of distinct companies. Missing links, timeouts, truncated lists,
 and individual count failures are marked explicitly.
 
 Sources feed a single evidence snapshot with identifiers and source links.
-The backend sends a bounded subset to Claude once, requesting a Pydantic
+The backend sends a bounded subset to Claude, requesting a Pydantic
 schema through Anthropic structured outputs. Claude receives both source
 evidence and the deterministic indicators, and explains potential risks
 with evidence references. The backend checks that evidence IDs exist, match
@@ -91,16 +105,26 @@ statements are supported by the evidence or that all risks were found.
 An empty synthesis does not mean the company is safe.
 Registry facts and the demonstration indicators are displayed independently
 of Claude, so model failure doesn't hide successful source data.
+SFO results are also sent to Claude as unverified leads. It interprets each
+case separately as a possible, unclear or unlikely match, with a link to the
+case. The application requires exactly one interpretation per supplied SFO
+result, prevents those references from being presented as company timeline
+events or risk findings, and appends an identity and wrongdoing caveat.
+Claude is instructed to preserve allegations, case status and the roles of
+victims or other parties, but these checks cannot guarantee its explanations
+are factually supported. An analyst must verify the original case and identity.
 
 The source gathering budget is five seconds. The app then presents a partial
 report while Claude continues, with a 60-second model deadline and automatic
-SDK retries disabled. The final report records total processing duration.
+SDK retries disabled. If reference validation fails, the app requests one
+corrected report within that deadline and validates it again; repeated
+failures are shown explicitly. The final report records total processing duration.
 Name selection, browser/network overhead, provider latency and first-use
 structured-output preparation can exceed the 10-second target; no live
 latency benchmark is claimed. One live Tunic run returned the final report
 in 15.36 seconds; this single observation does not establish typical latency.
 Timeouts preserve partial results. The model
-input is capped at 24,000 bytes and output at 3,000 tokens.
+evidence input is capped at 24,000 bytes and output at 3,000 tokens per attempt.
 Prompts, schema, model, fixture set, and rules have version identifiers.
 The SDK version in use does not expose a temperature argument for this API;
 structured output and fixtures reduce variability but do not eliminate it.
@@ -130,7 +154,7 @@ quality, risk, or confidence.
 python -m unittest discover -s tests -v
 ```
 
-The tests use mocked Companies House and Anthropic responses; no keys or
+The tests use mocked Companies House, GOV.UK and Anthropic responses; no keys or
 network are required. They cover model schema calls, invalid evidence
 references, rule boundaries, source errors, timeout and partial reports.
 
@@ -141,11 +165,11 @@ and incurs API usage:
 python -m evaluation.run
 ```
 
-It compares selected expected facts, evidence references, and flagged
-indicator coverage across two
-versioned cases and reports individual checks. It is not a substitute for
-reviewing whether model observations are supported. One run on 2026-12-20
-with fixture version 1.1 and prompt 2.0 passed 16/16 checks.
+It compares selected expected facts, evidence references, flagged indicator
+coverage and SFO lead interpretations across three versioned cases and
+reports individual checks. It is not a substitute for reviewing whether model
+observations are supported. One run on 2026-12-20 with fixture version 1.2
+and prompt 3.1 passed 25/25 checks.
 This small synthetic sample is not a general model-quality measurement;
 repeated outputs can vary.
 
@@ -158,7 +182,7 @@ Companies House enumeration codes rather than readable prose. Events and
 officer lists are capped, and a filing date may differ from the date of the
 underlying event. Companies House data can itself be incomplete.
 
-Adverse media, FCA and Gazette are not live integrations. There is no
+General adverse media, FCA and Gazette are not live integrations. There is no
 cross-source identity verification, confirmation of payee, production risk
 policy or automated decision. Live source changes and model variability can
 change results, so repeated live runs are not guaranteed identical.

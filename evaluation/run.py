@@ -32,6 +32,15 @@ def score_case(case: dict[str, Any], report: StructuredReport) -> list[tuple[str
     for indicator_id in case["expected_flagged_indicators"]:
         checks.append((f"risk findings cite indicator {indicator_id}",
                        any(indicator_id in item.indicator_ids for item in report.risk_findings)))
+    for expected in case.get("expected_sfo", []):
+        lead = next((item for item in report.sfo_findings
+                     if item.evidence_id == expected["evidence_id"]), None)
+        checks.append((f"SFO relevance for {expected['evidence_id']}",
+                       lead is not None and lead.relevance in expected["allowed_relevance"]))
+        if expected.get("explanation_terms"):
+            checks.append((f"SFO context for {expected['evidence_id']}",
+                           lead is not None and any(term in lead.explanation.lower()
+                                                    for term in expected["explanation_terms"])))
     return checks
 
 

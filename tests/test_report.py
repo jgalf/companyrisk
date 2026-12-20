@@ -1,4 +1,5 @@
 import asyncio
+import copy
 import json
 import os
 import unittest
@@ -6,6 +7,7 @@ from datetime import date
 from unittest.mock import AsyncMock, patch
 
 import anthropic
+import httpx
 import httpx2
 from fastapi.testclient import TestClient
 
@@ -14,7 +16,7 @@ from app.main import app
 from app.models import Evidence, StructuredReport
 from app.pipeline import report_events
 from app.rules import assess, completeness
-from app.sources import SourceError, enriched_officers, officer_appointments
+from app.sources import SourceError, enriched_officers, officer_appointments, search_sfo_cases
 from evaluation.run import score_case
 
 
@@ -32,7 +34,7 @@ def example_structured():
             "registered_address": fact(None),
             "accounts_overdue": fact(None),
         },
-        "timeline": [], "officers": [], "media": [], "risk_findings": [],
+        "timeline": [], "officers": [], "media": [], "risk_findings": [], "sfo_findings": [],
         "limitations": ["No real adverse-media search."],
     }
 
@@ -103,12 +105,174 @@ class ReferenceTests(unittest.TestCase):
         self.assertFalse(checks["company.name"])
         self.assertTrue(checks["no unsupported media"])
 
+    def test_sfo_findings_require_each_case_once_and_cannot_be_company_risks(self):
+        evidence = self.evidence + [
+            Evidence(id="sfo-cases-0", source_id="sfo-cases", url=None, data={}),
+            Evidence(id="sfo-cases-1", source_id="sfo-cases", url=None, data={}),
+        ]
+        output = example_structured()
+        lead = {"evidence_id": "sfo-cases-0", "relevance": "possible_match",
+                "explanation": "A similarly named company is mentioned."}
+        output["sfo_findings"] = [lead]
+        with self.assertRaisesRegex(llm.ModelError, "omitted"):
+            llm.validate_references(StructuredReport.model_validate(output), evidence, [])
+        output["sfo_findings"].append(dict(lead))
+        with self.assertRaisesRegex(llm.ModelError, "duplicated"):
+            llm.validate_references(StructuredReport.model_validate(output), evidence, [])
+        output["sfo_findings"][1]["evidence_id"] = "profile"
+        with self.assertRaisesRegex(llm.ModelError, "incorrectly cited"):
+            llm.validate_references(StructuredReport.model_validate(output), evidence, [])
+        output["sfo_findings"][1]["evidence_id"] = "sfo-cases-1"
+        llm.validate_references(StructuredReport.model_validate(output), evidence, [])
+        output["risk_findings"] = [{
+            "title": "Risk", "explanation": "An allegation.", "indicator_ids": [],
+            "evidence_ids": ["sfo-cases-0"],
+        }]
+        with self.assertRaisesRegex(llm.ModelError, "unverified SFO lead"):
+            llm.validate_references(StructuredReport.model_validate(output), evidence, [])
+        output["risk_findings"] = []
+        output["timeline"] = [{
+            "date": None, "date_type": "unknown", "description": "A case",
+            "evidence_ids": ["sfo-cases-0"],
+        }]
+        with self.assertRaisesRegex(llm.ModelError, "unverified SFO lead"):
+            llm.validate_references(StructuredReport.model_validate(output), evidence, [])
+
 
 class AsyncReportTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        patcher = patch("app.pipeline.search_sfo_cases", new_callable=AsyncMock)
+        self.sfo_search = patcher.start()
+        self.sfo_search.return_value = {"query": "Example Fixture Ltd", "results": [], "total": 0}
+        self.addCleanup(patcher.stop)
+
+    async def test_sfo_search_request_and_results(self):
+        requests = []
+        original_client = httpx.AsyncClient
+
+        def handler(request):
+            requests.append(request)
+            return httpx.Response(200, json={
+                "total": 1,
+                "results": [{"title": "Example", "link": "/sfo-cases/example",
+                             "description": "A case description.", "public_timestamp": "2024-01-01"}],
+            })
+
+        def client_factory(*args, **kwargs):
+            return original_client(*args, transport=httpx.MockTransport(handler), **kwargs)
+
+        with patch("app.sources.httpx.AsyncClient", side_effect=client_factory):
+            data = await search_sfo_cases("Example Ltd")
+        self.assertEqual(requests[0].url.params["q"], '"Example"')
+        self.assertEqual(requests[0].url.params["filter_organisations"], "serious-fraud-office")
+        self.assertEqual(requests[0].url.params["filter_format"], "sfo_case")
+        self.assertEqual(data["results"][0]["url"], "https://www.gov.uk/sfo-cases/example")
+        self.assertEqual(data["total"], 1)
+
+    async def test_sfo_search_rejects_bad_response_and_timeout(self):
+        original_client = httpx.AsyncClient
+
+        def client_factory(response):
+            return original_client(transport=httpx.MockTransport(response))
+
+        invalid = lambda request: httpx.Response(200, json={
+            "total": 1, "results": [{"title": "Case", "link": "//example.com"}],
+        })
+        with patch("app.sources.httpx.AsyncClient", side_effect=lambda **kwargs: client_factory(invalid)):
+            with self.assertRaisesRegex(SourceError, "invalid case link"):
+                await search_sfo_cases("Example Ltd")
+
+        def timeout(request):
+            raise httpx.ReadTimeout("timeout", request=request)
+
+        with patch("app.sources.httpx.AsyncClient", side_effect=lambda **kwargs: client_factory(timeout)):
+            with self.assertRaisesRegex(SourceError, "timed out"):
+                await search_sfo_cases("Example Ltd")
+
+    async def test_sfo_leads_are_streamed_and_sent_to_model(self):
+        profile = {"company_name": "Example Fixture Ltd", "company_number": "99999999"}
+
+        async def fake_section(number, section):
+            return profile if section == "profile" else {"items": [], "total_count": 0}
+
+        self.sfo_search.return_value = {
+            "query": "Example Fixture Ltd", "total": 11,
+            "results": [{"title": "Unrelated or matching case", "description": "Allegation",
+                         "public_timestamp": "2024-01-01",
+                         "url": "https://www.gov.uk/sfo-cases/example"}],
+        }
+        output = example_structured()
+        output["sfo_findings"] = [{"evidence_id": "sfo-cases-0", "relevance": "unclear",
+                                   "explanation": "The case identity is unverified."}]
+        with patch("app.pipeline.company_section", side_effect=fake_section), \
+             patch("app.pipeline.enriched_officers", new=AsyncMock(
+                 return_value={"items": [], "total_results": 0, "complete": True})), \
+             patch("app.llm.structure_report", new=AsyncMock(
+                 return_value=StructuredReport.model_validate(output))) as model:
+            events = [value async for value in report_events("99999999")]
+
+        final = next(value for value in events if value.startswith("event: report"))
+        report = json.loads(final.split("data: ", 1)[1])
+        sfo = next(source for source in report["sources"] if source["id"] == "sfo-cases")
+        self.assertEqual(sfo["status"], "partial")
+        self.assertIn("unverified", sfo["message"])
+        self.assertEqual(sfo["url"], "https://www.gov.uk/sfo-cases")
+        self.assertEqual(sfo["data"]["results"][0]["title"], "Unrelated or matching case")
+        case_evidence = next(item for item in report["evidence"] if item["source_id"] == "sfo-cases")
+        self.assertEqual(case_evidence["url"], "https://www.gov.uk/sfo-cases/example")
+        self.assertTrue(any(item.source_id == "sfo-cases" for item in model.await_args.args[0]))
+        self.assertEqual(model.await_args.args[1][-1]["returned_results"], 1)
+        self.assertEqual(model.await_args.args[1][-1]["total_results"], 11)
+        self.assertEqual(report["structured"]["sfo_findings"][0]["evidence_id"], "sfo-cases-0")
+        self.sfo_search.assert_awaited_once_with("Example Fixture Ltd")
+
+    async def test_sfo_is_not_searched_when_profile_is_missing_or_invalid(self):
+        with patch("app.pipeline.company_section", new=AsyncMock(
+                side_effect=SourceError("Profile unavailable."))), \
+             patch("app.pipeline.enriched_officers", new=AsyncMock(
+                 return_value={"items": [], "total_results": 0, "complete": True})):
+            events = [value async for value in report_events("99999999")]
+        final = next(value for value in events if value.startswith("event: report"))
+        report = json.loads(final.split("data: ", 1)[1])
+        sfo = next(source for source in report["sources"] if source["id"] == "sfo-cases")
+        self.assertEqual(sfo["status"], "error")
+        self.assertIn("name unavailable", sfo["message"])
+        self.sfo_search.assert_not_awaited()
+
+    async def test_sfo_error_and_deadline_preserve_profile(self):
+        profile = {"company_name": "Example Fixture Ltd", "company_number": "99999999"}
+
+        async def fake_section(number, section):
+            return profile if section == "profile" else {"items": [], "total_count": 0}
+
+        async def slow_search(name):
+            await asyncio.sleep(1)
+
+        for side_effect, expected in ((SourceError("SFO unavailable."), "error"),
+                                      (slow_search, "timeout")):
+            with self.subTest(expected=expected), \
+                 patch("app.pipeline.SOURCE_BUDGET", 0.02), \
+                 patch("app.pipeline.company_section", side_effect=fake_section), \
+                 patch("app.pipeline.enriched_officers", new=AsyncMock(
+                     return_value={"items": [], "total_results": 0, "complete": True})), \
+                 patch("app.llm.structure_report", new=AsyncMock(
+                     side_effect=llm.ModelError("Model unavailable."))):
+                self.sfo_search.side_effect = side_effect
+                events = [value async for value in report_events("99999999")]
+            final = next(value for value in events if value.startswith("event: report"))
+            report = json.loads(final.split("data: ", 1)[1])
+            sfo = next(source for source in report["sources"] if source["id"] == "sfo-cases")
+            self.assertEqual(sfo["status"], expected)
+            self.assertEqual(report["sources"][0]["data"]["company_name"], "Example Fixture Ltd")
+
     async def test_sdk_structured_request_with_mock_http(self):
         requests = []
         client_options = []
         output = example_structured()
+        output["sfo_findings"] = [{
+            "evidence_id": "sfo-cases-0", "relevance": "possible_match",
+            "explanation": "A similarly named company is mentioned in an investigation.",
+        }]
 
         def handler(request):
             requests.append(json.loads(request.content))
@@ -128,7 +292,9 @@ class AsyncReportTests(unittest.IsolatedAsyncioTestCase):
                 transport=httpx2.MockTransport(handler)), **kwargs)
 
         evidence = [Evidence(id="profile", source_id="profile", url=None,
-                             data={"company_name": "Example Fixture Ltd"})]
+                             data={"company_name": "Example Fixture Ltd"}),
+                    Evidence(id="sfo-cases-0", source_id="sfo-cases",
+                             url="https://www.gov.uk/sfo-cases/example", data={"title": "Example"})]
         with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key"}), \
              patch("app.llm.anthropic.AsyncAnthropic", side_effect=client_factory):
             indicators = assess({}, date(2024, 1, 1))
@@ -139,8 +305,69 @@ class AsyncReportTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("untrusted data", requests[0]["system"])
         payload = json.loads(requests[0]["messages"][0]["content"])
         self.assertEqual(payload["demonstration_indicators"], [item.model_dump() for item in indicators])
+        self.assertEqual(payload["evidence"][1]["id"], "sfo-cases-0")
+        self.assertIn("Identity is unverified", report.sfo_findings[0].explanation)
         self.assertNotIn("test-key", json.dumps(requests[0]))
         self.assertGreater(client_options[0]["timeout"], 4)
+
+    async def test_sfo_reference_violation_gets_one_corrective_retry(self):
+        evidence = [
+            Evidence(id="profile", source_id="profile", url=None,
+                     data={"company_name": "Example Fixture Ltd"}),
+            Evidence(id="sfo-cases-0", source_id="sfo-cases", url=None,
+                     data={"title": "Example Fixture"}),
+        ]
+        valid = example_structured()
+        valid["sfo_findings"] = [{
+            "evidence_id": "sfo-cases-0", "relevance": "possible_match",
+            "explanation": "A similarly named company is mentioned.",
+        }]
+        valid["risk_findings"] = [{
+            "title": "Dissolved", "explanation": "The company is dissolved.",
+            "evidence_ids": ["profile"], "indicator_ids": ["status"],
+        }]
+        indicators = assess({"company_status": "dissolved"}, date(2024, 1, 1))
+        invalid = copy.deepcopy(valid)
+        invalid["risk_findings"].append({
+            "title": "SFO case", "explanation": "A potentially relevant case.",
+            "evidence_ids": ["sfo-cases-0"], "indicator_ids": [],
+        })
+        original_client = anthropic.AsyncAnthropic
+
+        for corrected in (True, False):
+            with self.subTest(corrected=corrected):
+                requests = []
+                outputs = [invalid, valid if corrected else invalid]
+
+                def handler(request):
+                    requests.append(json.loads(request.content))
+                    return httpx2.Response(200, json={
+                        "id": "msg_test", "type": "message", "role": "assistant",
+                        "model": llm.MODEL,
+                        "content": [{"type": "text", "text": json.dumps(outputs.pop(0))}],
+                        "stop_reason": "end_turn", "stop_sequence": None,
+                        "usage": {"input_tokens": 10, "output_tokens": 20},
+                    })
+
+                def client_factory(**kwargs):
+                    return original_client(api_key="test-key", http_client=httpx2.AsyncClient(
+                        transport=httpx2.MockTransport(handler)), **kwargs)
+
+                with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key"}), \
+                     patch("app.llm.anthropic.AsyncAnthropic", side_effect=client_factory), \
+                     self.assertLogs("app.llm", level="WARNING") as logs:
+                    if corrected:
+                        result = await llm.structure_report(evidence, [], indicators)
+                        self.assertEqual(result.sfo_findings[0].evidence_id, "sfo-cases-0")
+                        self.assertIn("Identity is unverified", result.sfo_findings[0].explanation)
+                        self.assertEqual(result.risk_findings[0].indicator_ids, ["status"])
+                    else:
+                        with self.assertRaisesRegex(llm.ModelError, "corrective retry"):
+                            await llm.structure_report(evidence, [], indicators)
+                self.assertEqual(len(logs.output), 1)
+                self.assertEqual(len(requests), 2)
+                self.assertIn("unverified SFO lead", requests[1]["system"])
+                self.assertEqual(requests[0]["messages"], requests[1]["messages"])
 
     async def test_officer_link_and_incomplete_list(self):
         with self.assertRaises(SourceError):
@@ -178,7 +405,7 @@ class AsyncReportTests(unittest.IsolatedAsyncioTestCase):
                  return_value={"items": [], "total_results": 0, "complete": True})), \
              patch("app.llm.structure_report", new=AsyncMock(side_effect=llm.ModelError("Model unavailable."))):
             events = [value async for value in report_events("99999999")]
-        self.assertEqual(sum(value.startswith("event: source") for value in events), 4)
+        self.assertEqual(sum(value.startswith("event: source") for value in events), 5)
         report_event = next(value for value in events if value.startswith("event: report"))
         report = json.loads(report_event.split("data: ", 1)[1])
         self.assertEqual(report["status"], "partial")
@@ -222,6 +449,8 @@ class AsyncReportTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(report["model_status"], "ok")
         self.assertEqual(report["status"], "partial")
         model.assert_awaited_once()
+        sfo_note = next(note for note in model.await_args.args[1] if note["id"] == "sfo-cases")
+        self.assertEqual(sfo_note["returned_results"], 0)
 
     async def test_slow_model_returns_partial_then_final_report(self):
         profile = {"company_name": "Example Fixture Ltd", "company_number": "99999999",

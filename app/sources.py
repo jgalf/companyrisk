@@ -9,6 +9,7 @@ import httpx
 
 
 BASE_URL = "https://api.company-information.service.gov.uk"
+GOV_UK_SEARCH_URL = "https://www.gov.uk/api/search.json"
 TIMEOUT_SECONDS = 8.0
 
 
@@ -54,6 +55,58 @@ async def search_companies(query: str) -> dict[str, Any]:
     return await companies_house_get(
         "/search/companies", {"q": query, "items_per_page": 10}
     )
+
+
+async def search_sfo_cases(company_name: str) -> dict[str, Any]:
+    name = re.sub(r"\s+(?:limited|ltd|plc|llp)\.?$", "", company_name, flags=re.IGNORECASE).strip()
+    name = (name or company_name).replace('"', " ").strip()
+    if not any(char.isalnum() for char in name):
+        raise SourceError("SFO case search not run: registered company name is invalid.")
+    query = f'"{name}"'
+    try:
+        async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS) as client:
+            response = await client.get(GOV_UK_SEARCH_URL, params={
+                "q": query,
+                "filter_organisations": "serious-fraud-office",
+                "filter_format": "sfo_case",
+                "count": 10,
+                "fields": "title,link,description,public_timestamp",
+            })
+    except httpx.TimeoutException as exc:
+        raise SourceError("GOV.UK SFO case search timed out.", 504) from exc
+    except httpx.RequestError as exc:
+        raise SourceError("Could not reach GOV.UK SFO case search.") from exc
+    if not response.is_success:
+        raise SourceError(f"GOV.UK SFO case search returned HTTP {response.status_code}.")
+    try:
+        data = response.json()
+    except ValueError as exc:
+        raise SourceError("GOV.UK SFO case search returned invalid JSON.") from exc
+    if not isinstance(data, dict) or not isinstance(data.get("results"), list):
+        raise SourceError("GOV.UK SFO case search returned an invalid result list.")
+    total = data.get("total")
+    if type(total) is not int or total < 0:
+        raise SourceError("GOV.UK SFO case search returned an invalid result count.")
+    results = []
+    for item in data["results"]:
+        if not isinstance(item, dict):
+            raise SourceError("GOV.UK SFO case search returned an invalid result.")
+        path = item.get("link")
+        title = item.get("title")
+        if (not isinstance(path, str) or not re.fullmatch(r"/sfo-cases/[a-zA-Z0-9_-]+/?", path)
+                or not isinstance(title, str) or not title.strip()):
+            raise SourceError("GOV.UK SFO case search returned an invalid case link or title.")
+        description = item.get("description")
+        published = item.get("public_timestamp")
+        if not all(value is None or isinstance(value, str) for value in (description, published)):
+            raise SourceError("GOV.UK SFO case search returned invalid case details.")
+        results.append({
+            "title": title, "description": description, "public_timestamp": published,
+            "url": f"https://www.gov.uk{path}",
+        })
+    if len(results) > 10 or total < len(results):
+        raise SourceError("GOV.UK SFO case search returned inconsistent result counts.")
+    return {"query": query, "results": results, "total": total}
 
 
 async def company_section(company_number: str, section: str) -> dict[str, Any]:

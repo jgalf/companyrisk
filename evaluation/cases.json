@@ -1,5 +1,5 @@
 {
-  "version": "1.1",
+  "version": "1.2",
   "cases": [
     {
       "id": "missing-media",
@@ -91,6 +91,87 @@
       "required_media_evidence": ["adverse-media-0"],
       "expected_flagged_indicators": ["status"],
       "forbid_media": false
+    },
+    {
+      "id": "fictional-sfo-leads",
+      "evidence": [
+        {
+          "id": "profile",
+          "source_id": "profile",
+          "url": null,
+          "data": {
+            "company_name": "Example Fixture Ltd",
+            "company_number": "99999999",
+            "company_status": "active"
+          }
+        },
+        {
+          "id": "sfo-cases-0",
+          "source_id": "sfo-cases",
+          "url": "https://example.invalid/case-0",
+          "data": {
+            "title": "Example Fixture",
+            "description": "Simulated fixture: an investigation into alleged bribery involving Example Fixture."
+          }
+        },
+        {
+          "id": "sfo-cases-1",
+          "source_id": "sfo-cases",
+          "url": "https://example.invalid/case-1",
+          "data": {
+            "title": "Example Fixtures",
+            "description": "Simulated fixture: Example Fixtures was a victim of an alleged fraud."
+          }
+        },
+        {
+          "id": "sfo-cases-2",
+          "source_id": "sfo-cases",
+          "url": "https://example.invalid/case-2",
+          "data": {
+            "title": "Westbrook Carpets",
+            "description": "Simulated fixture: an investigation involving Westbrook Carpets."
+          }
+        }
+      ],
+      "source_notes": [
+        {
+          "id": "sfo-cases",
+          "status": "simulated",
+          "message": "All SFO search results in this fixture are fictional and simulated.",
+          "returned_results": 3,
+          "total_results": 3
+        },
+        {
+          "id": "adverse-media",
+          "status": "simulated",
+          "message": "No real media search was performed."
+        }
+      ],
+      "expected_facts": {
+        "name": "Example Fixture Ltd",
+        "number": "99999999",
+        "status": "active"
+      },
+      "expected_timeline": [],
+      "required_media_evidence": [],
+      "expected_flagged_indicators": [],
+      "forbid_media": true,
+      "expected_sfo": [
+        {
+          "evidence_id": "sfo-cases-0",
+          "allowed_relevance": ["possible_match", "unclear"],
+          "explanation_terms": ["alleg", "investigat"]
+        },
+        {
+          "evidence_id": "sfo-cases-1",
+          "allowed_relevance": ["possible_match", "unclear"],
+          "explanation_terms": ["victim"]
+        },
+        {
+          "evidence_id": "sfo-cases-2",
+          "allowed_relevance": ["unclear", "unlikely_match"]
+        }
+      ]
     }
   ]
 }

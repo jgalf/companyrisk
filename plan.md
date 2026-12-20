@@ -8,8 +8,9 @@ more than 3-4 hours. See [README.md](README.md) for running instructions.
 
 ## Agreed scope and product decisions
 
-- Start with UK companies, live Companies House data, and a clearly labelled
-  simulated adverse-media source. FCA and Gazette are possible extensions.
+- Start with UK companies, live Companies House data, GOV.UK SFO case search,
+  and a clearly labelled simulated adverse-media source. FCA and Gazette are
+  possible extensions.
 - Show evidence and potential indicators, not an automated payment decision.
   The system cannot verify that a recipient's bank account belongs to the
   company, or establish that a payment is safe.
@@ -29,6 +30,12 @@ more than 3-4 hours. See [README.md](README.md) for running instructions.
 - Companies House provides company details, the first 10 filings, and the
   first 10 officers. The UI displays separate details, timeline and officer
   panels, plus source statuses and expandable report JSON.
+- GOV.UK Search provides up to 10 SFO case-page results using the registered
+  name as a quoted phrase without a final company-type suffix. These are
+  unverified leads, not confirmed company matches; they are displayed
+  separately and sent to Claude for cautious interpretation. Each result
+  must have exactly one cited interpretation, with an appended identity and
+  wrongdoing caveat; the checks do not prove the explanation is supported.
 - For returned officers, the app follows their linked Companies House
   appointments endpoints and reports **active appointment counts**, not
   distinct company counts. Counts include all officer roles and can include
@@ -47,6 +54,7 @@ more than 3-4 hours. See [README.md](README.md) for running instructions.
   a risk score, source-coverage measure or factual-quality guarantee.
 - The source budget is five seconds. A partial report is shown while Claude
   continues, with a 60-second model deadline and no automatic SDK retries.
+  A reference-validation failure triggers one bounded corrective retry.
   Final reports are marked partial because there is no live media search.
   The target of results within 10 seconds has not been benchmarked.
 
@@ -55,9 +63,12 @@ more than 3-4 hours. See [README.md](README.md) for running instructions.
 - The user verified that their live Companies House REST key works and that
   the earlier local app retrieved company data. The example registration
   number is `15259143` (Tunic & Co UK Limited).
-- A live Claude fixture evaluation passed 14/14 checks across two fictional
-  cases using fixture version 1.0, prompt 1.0 and Haiku 4.5. This is a small
-  targeted check, not a general model-quality assessment.
+- A live Claude fixture evaluation passed 25/25 checks across three fictional
+  cases using fixture version 1.2, prompt 3.1 and Haiku 4.5, including SFO
+  leads. This is a small targeted check, not a general model-quality assessment.
+- Three live reports for the first Ethical Forestry name match succeeded with
+  an SFO lead after the corrective-retry change; they took approximately 18,
+  28 and 34 seconds. Outputs and latency remain variable.
 - The user then reported `Claude request timed out` for the live app. The
   app had a four-second model timeout; it was changed to 60 seconds with an
   early partial report. **The user has not yet retested this fix against live

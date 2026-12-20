@@ -56,7 +56,7 @@ function displayTimeline() {
 
 function displaySource(source) {
   seenSources[source.id] = source;
-  const ids = {profile: "profile", officers: "officers", "filing-history": "filings", "adverse-media": "media"};
+  const ids = {profile: "profile", officers: "officers", "filing-history": "filings", "adverse-media": "media", "sfo-cases": "sfo-cases"};
   const target = document.getElementById(ids[source.id]);
   target.replaceChildren(node("p", `${source.status.toUpperCase()}: ${source.message}`, "source-status"));
   const data = source.data;
@@ -92,6 +92,18 @@ function displaySource(source) {
     for (const item of data.results || []) {
       target.append(node("p", `Simulated: ${text(item.title)} — ${text(item.excerpt)}`));
     }
+  } else if (source.id === "sfo-cases" && data.results) {
+    target.append(node("p", `Search: ${data.query}. Showing ${data.results.length} of ${data.total} results.`));
+    for (const item of data.results) {
+      const link = node("a", item.title);
+      link.href = item.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      const entry = node("p", "");
+      entry.append(link, document.createTextNode(` — ${text(item.public_timestamp)} — ${text(item.description)}`));
+      target.append(entry);
+    }
+    if (!data.results.length) target.append(node("p", "No search results returned."));
   }
   if (["profile", "filing-history", "officers"].includes(source.id)) displayTimeline();
   displaySourceStatus();
@@ -103,7 +115,7 @@ function displaySourceStatus(completeness = null) {
     ? `Identity field completeness: ${completeness.filled}/${completeness.total} (${completeness.percentage}%). ${completeness.definition}`
     : "Identity field completeness will be calculated when source gathering finishes."));
   const list = node("ul", "");
-  for (const id of ["profile", "officers", "filing-history", "adverse-media"]) {
+  for (const id of ["profile", "officers", "filing-history", "adverse-media", "sfo-cases"]) {
     const source = seenSources[id];
     const item = node("li", source ? `${source.id}: ${source.status} — ${source.message} ` : `${id}: loading`);
     if (source?.url) {
@@ -132,8 +144,23 @@ function displayReport(data, isPending = false) {
   model.replaceChildren(node("p", `Model status: ${data.model_status}`));
   if (data.structured) {
     model.append(node("p", "Claude's potential risk findings are not a payment decision. Verify each against its evidence; valid references do not guarantee the explanation is supported."));
+    if (data.structured.sfo_findings?.length) {
+      model.append(node("h4", "SFO case leads — identity unverified"));
+      for (const finding of data.structured.sfo_findings) {
+        const evidence = data.evidence.find(item => item.id === finding.evidence_id);
+        model.append(node("p", `${text(evidence.data.title)} — ${finding.relevance.replaceAll("_", " ")}`));
+        model.append(node("p", finding.explanation));
+        if (evidence.url) {
+          const link = node("a", "View SFO case");
+          link.href = evidence.url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          model.append(link);
+        }
+      }
+    }
     if (!data.structured.risk_findings.length) {
-      model.append(node("p", "No potential risk findings were identified in the supplied evidence. This does not mean the company has no risks or is safe."));
+      model.append(node("p", "No other potential risk findings were identified in the supplied evidence. This does not mean the company has no risks or is safe."));
     }
     for (const finding of data.structured.risk_findings) {
       model.append(node("h4", finding.title), node("p", finding.explanation));
@@ -186,7 +213,7 @@ function showCompany(number) {
   link.rel = "noopener noreferrer";
   title.append(link);
   document.querySelector("#report-status").textContent = "Gathering information…";
-  for (const id of ["profile", "filings", "officers", "media"]) document.getElementById(id).textContent = "Loading…";
+  for (const id of ["profile", "filings", "officers", "media", "sfo-cases"]) document.getElementById(id).textContent = "Loading…";
   document.querySelector("#indicators").textContent = "Waiting for report…";
   document.querySelector("#model").textContent = "Waiting for sources…";
   document.querySelector("#sources").textContent = "Waiting for sources…";

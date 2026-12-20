@@ -8,13 +8,13 @@ from typing import Any
 from app import llm
 from app.models import Evidence, Report, SourceResult, StructuredReport
 from app.rules import RULES_VERSION, assess, completeness
-from app.sources import SourceError, company_section, enriched_officers, mock_adverse_media
+from app.sources import SourceError, company_section, enriched_officers, mock_adverse_media, search_sfo_cases
 
 
 SOURCE_BUDGET = 5.0
 MODEL_BUDGET = llm.REQUEST_TIMEOUT
 MODEL_PROGRESS_INTERVAL = 4.0
-SOURCE_IDS = ("profile", "officers", "filing-history", "adverse-media")
+SOURCE_IDS = ("profile", "officers", "filing-history", "adverse-media", "sfo-cases")
 
 
 def now() -> str:
@@ -23,9 +23,12 @@ def now() -> str:
 
 def source_result(source_id: str, status: str, message: str, number: str,
                   data: dict[str, Any] | None = None) -> SourceResult:
-    url = None if source_id == "adverse-media" else (
-        f"https://find-and-update.company-information.service.gov.uk/company/{number}"
-    )
+    if source_id == "sfo-cases":
+        url = "https://www.gov.uk/sfo-cases"
+    elif source_id == "adverse-media":
+        url = None
+    else:
+        url = f"https://find-and-update.company-information.service.gov.uk/company/{number}"
     if url and source_id in ("officers", "filing-history"):
         url += f"/{source_id}"
     return SourceResult(id=source_id, status=status, message=message, retrieved_at=now(),
@@ -84,16 +87,35 @@ async def get_source(source_id: str, number: str) -> SourceResult:
         return source_result(source_id, "error", str(exc), number)
 
 
+async def get_sfo_source(number: str, profile_task: asyncio.Task[SourceResult]) -> SourceResult:
+    profile = await asyncio.shield(profile_task)
+    name = profile.data.get("company_name")
+    if profile.status != "ok" or not isinstance(name, str) or not name.strip():
+        return source_result("sfo-cases", "error",
+                             "SFO case search not run: registered company name unavailable.", number)
+    try:
+        data = await search_sfo_cases(name.strip())
+    except SourceError as exc:
+        return source_result("sfo-cases", "error", str(exc), number)
+    message = ("Search results are unverified leads and may concern unrelated entities. "
+               "No results do not prove that no case exists.")
+    if data["total"] > len(data["results"]):
+        message = "Not all results are shown. " + message
+    return source_result("sfo-cases", "partial" if data["total"] > len(data["results"]) else "ok",
+                         message, number, data)
+
+
 def build_evidence(sources: list[SourceResult]) -> list[Evidence]:
     evidence = []
     for source in sources:
         if source.id == "profile" and source.data:
             evidence.append(Evidence(id="profile", source_id=source.id, url=source.url, data=source.data))
-        elif source.id in ("officers", "filing-history", "adverse-media"):
-            items = source.data.get("results" if source.id == "adverse-media" else "items", [])
+        elif source.id in ("officers", "filing-history", "adverse-media", "sfo-cases"):
+            items = source.data.get("results" if source.id in ("adverse-media", "sfo-cases") else "items", [])
             for index, item in enumerate(items):
                 evidence.append(Evidence(id=f"{source.id}-{index}", source_id=source.id,
-                                         url=source.url, data=item))
+                                         url=item["url"] if source.id == "sfo-cases" else source.url,
+                                         data=item))
     return evidence
 
 
@@ -103,8 +125,11 @@ def event(name: str, data: dict[str, Any]) -> str:
 
 async def report_events(number: str) -> AsyncIterator[str]:
     started = time.monotonic()
-    tasks = {asyncio.create_task(get_source(source_id, number)): source_id
-             for source_id in SOURCE_IDS}
+    profile_task = asyncio.create_task(get_source("profile", number))
+    tasks = {profile_task: "profile"}
+    tasks.update({asyncio.create_task(get_source(source_id, number)): source_id
+                  for source_id in SOURCE_IDS if source_id not in ("profile", "sfo-cases")})
+    tasks[asyncio.create_task(get_sfo_source(number, profile_task))] = "sfo-cases"
     results: dict[str, SourceResult] = {}
     try:
         pending = set(tasks)
@@ -138,7 +163,7 @@ async def report_events(number: str) -> AsyncIterator[str]:
 
         def make_report(model_status: str, structured: StructuredReport | None = None) -> Report:
             return Report(
-                schema_version="2.0", status="partial", company_number=number,
+                schema_version="3.0", status="partial", company_number=number,
                 generated_at=now(), assessment_date=assessed_at.date().isoformat(),
                 sources=sources, evidence=evidence, structured=structured,
                 model_status=model_status, indicators=indicators,
@@ -152,7 +177,15 @@ async def report_events(number: str) -> AsyncIterator[str]:
         if profile:
             yield event("model", {"status": "processing", "message": "Claude is synthesizing the evidence and demonstration indicators."})
             yield event("partial_report", make_report("Claude is processing.").model_dump(mode="json"))
-            notes = [{"id": s.id, "status": s.status, "message": s.message} for s in sources]
+            notes: list[dict[str, Any]] = []
+            for source in sources:
+                note: dict[str, Any] = {
+                    "id": source.id, "status": source.status, "message": source.message,
+                }
+                if source.id == "sfo-cases" and "results" in source.data:
+                    note["returned_results"] = len(source.data["results"])
+                    note["total_results"] = source.data["total"]
+                notes.append(note)
             model_started = time.monotonic()
             model_task = asyncio.create_task(llm.structure_report(evidence, notes, indicators))
             try:

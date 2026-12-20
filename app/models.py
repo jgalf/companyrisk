@@ -69,12 +69,19 @@ class RiskFinding(StrictModel):
     indicator_ids: list[str]
 
 
+class SfoFinding(StrictModel):
+    evidence_id: str
+    relevance: Literal["possible_match", "unclear", "unlikely_match"]
+    explanation: str = Field(min_length=1)
+
+
 class StructuredReport(StrictModel):
     company: CompanyFacts
     timeline: list[TimelineItem]
     officers: list[OfficerItem]
     media: list[MediaItem]
     risk_findings: list[RiskFinding]
+    sfo_findings: list[SfoFinding]
     limitations: list[str]
 
 
