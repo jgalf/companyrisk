@@ -1,0 +1,10 @@
+body { font: 16px/1.5 system-ui, sans-serif; background: #f4f6f8; color: #17212b; margin: 0; }
+main { max-width: 1000px; margin: auto; padding: 1.5rem; }
+form, article, #matches { background: white; border: 1px solid #d5dce2; border-radius: 6px; padding: 1rem; margin: 1rem 0; }
+label { display: block; font-weight: 600; margin-top: .5rem; }
+input, select, button { font: inherit; padding: .5rem; margin: .25rem .25rem .25rem 0; max-width: 100%; }
+button { cursor: pointer; }
+#match-list { padding-left: 1.5rem; }
+#match-list button { text-align: left; }
+pre { background: #f4f6f8; overflow: auto; padding: .75rem; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 28rem; }
+h2 a { font-size: .55em; font-weight: normal; }

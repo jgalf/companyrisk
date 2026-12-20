@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Company research prototype</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main>
+    <h1>Company research</h1>
+    <p>UK company information from Companies House, with simulated adverse-media data. This is not a risk decision.</p>
+    <form id="search-form">
+      <label for="search-type">Search by</label>
+      <select id="search-type">
+        <option value="number">Registration number</option>
+        <option value="name">Company name</option>
+      </select>
+      <label for="query">Company number or name</label>
+      <input id="query" required maxlength="200" value="15259143">
+      <button type="submit">Search</button>
+    </form>
+    <p id="message" role="status" aria-live="polite"></p>
+    <section id="matches" hidden>
+      <h2>Select a company</h2>
+      <p>Check the registration number and address before selecting a match.</p>
+      <ul id="match-list"></ul>
+    </section>
+    <section id="report" hidden>
+      <h2 id="report-title"></h2>
+      <p>Each section loads independently. Data may be incomplete; check the linked Companies House record.</p>
+      <div id="sections"></div>
+    </section>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>
