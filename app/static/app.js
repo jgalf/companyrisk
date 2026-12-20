@@ -25,6 +25,20 @@ function text(value) {
   return value === undefined || value === null || value === "" ? "Unknown" : String(value);
 }
 
+function statusIcon(symbol, isFailure = false) {
+  const icon = node("span", symbol, isFailure ? "status-icon failed" : "status-icon");
+  icon.setAttribute("aria-hidden", "true");
+  return icon;
+}
+
+function appendSourceStatus(target, status) {
+  if (status === "ok") {
+    target.append(statusIcon("✓"), document.createTextNode(" Retrieved"));
+  } else {
+    target.append(document.createTextNode(status));
+  }
+}
+
 function displayTimeline() {
   const target = document.querySelector("#filings");
   const filings = seenSources["filing-history"];
@@ -58,8 +72,14 @@ function displaySource(source) {
   seenSources[source.id] = source;
   const ids = {profile: "profile", officers: "officers", "filing-history": "filings", "adverse-media": "media", "sfo-cases": "sfo-cases"};
   const target = document.getElementById(ids[source.id]);
-  target.replaceChildren(node("p", `${source.status.toUpperCase()}: ${source.message}`, "source-status"));
+  const status = node("p", "", "source-status");
+  appendSourceStatus(status, source.status === "ok" ? "ok" : source.status.toUpperCase());
+  status.append(document.createTextNode(`: ${source.message}`));
+  target.replaceChildren(status);
   const data = source.data;
+  if (source.id === "profile") {
+    document.querySelector("#report-title").textContent = `Company Name: ${text(data.company_name)}`;
+  }
   if (source.id === "profile" && data.company_number) {
     const address = data.registered_office_address;
     const formattedAddress = address ? Object.values(address).filter(Boolean).join(", ") : null;
@@ -90,7 +110,18 @@ function displaySource(source) {
       ? "Fixture available. No real search was performed."
       : "No fixture is configured for this company; no real search was performed."));
     for (const item of data.results || []) {
-      target.append(node("p", `Simulated: ${text(item.title)} — ${text(item.excerpt)}`));
+      const entry = node("p", "Manually configured article: ");
+      if (item.url) {
+        const link = node("a", text(item.title));
+        link.href = item.url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        entry.append(link);
+      } else {
+        entry.append(document.createTextNode(text(item.title)));
+      }
+      entry.append(document.createTextNode(` — ${text(item.excerpt)}`));
+      target.append(entry);
     }
   } else if (source.id === "sfo-cases" && data.results) {
     target.append(node("p", `Search: ${data.query}. Showing ${data.results.length} of ${data.total} results.`));
@@ -114,10 +145,17 @@ function displaySourceStatus(completeness = null) {
   sources.replaceChildren(node("p", completeness
     ? `Identity field completeness: ${completeness.filled}/${completeness.total} (${completeness.percentage}%). ${completeness.definition}`
     : "Identity field completeness will be calculated when source gathering finishes."));
+  sources.append(node("p", "Source status indicates retrieval, not whether risks were found."));
   const list = node("ul", "");
   for (const id of ["profile", "officers", "filing-history", "adverse-media", "sfo-cases"]) {
     const source = seenSources[id];
-    const item = node("li", source ? `${source.id}: ${source.status} — ${source.message} ` : `${id}: loading`);
+    const item = node("li", `${id}: `);
+    if (source) {
+      appendSourceStatus(item, source.status);
+      item.append(document.createTextNode(` — ${source.message} `));
+    } else {
+      item.append(document.createTextNode("loading"));
+    }
     if (source?.url) {
       const link = node("a", "View source");
       link.href = source.url;
@@ -133,7 +171,7 @@ function displaySourceStatus(completeness = null) {
 function displayReport(data, isPending = false) {
   document.querySelector("#report-status").textContent =
     isPending
-      ? `Partial report available in ${(data.duration_ms / 1000).toFixed(2)}s; Claude is still processing. Live adverse-media coverage is not included.`
+      ? `Partial report available in ${(data.duration_ms / 1000).toFixed(2)}s; the model is still processing. Live adverse-media coverage is not included.`
       : `Report ${data.status.toUpperCase()} in ${(data.duration_ms / 1000).toFixed(2)}s. Live adverse-media coverage is not included.`;
   const indicators = document.querySelector("#indicators");
   indicators.replaceChildren();
@@ -141,9 +179,27 @@ function displayReport(data, isPending = false) {
     indicators.append(node("p", `${item.rating.toUpperCase()} — ${item.title}: ${item.explanation} (rule ${item.rule_version})`, `rating ${item.rating}`));
   }
   const model = document.querySelector("#model");
-  model.replaceChildren(node("p", `Model status: ${data.model_status}`));
-  if (data.structured) {
-    model.append(node("p", "Claude's potential risk findings are not a payment decision. Verify each against its evidence; valid references do not guarantee the explanation is supported."));
+  const completed = !isPending && data.model_status === "ok" && data.structured;
+  const modelStatus = node("p", "Model status: ");
+  if (isPending) {
+    modelStatus.append(document.createTextNode("Processing"));
+  } else if (completed) {
+    modelStatus.append(statusIcon("✓"), document.createTextNode(" Completed"));
+  } else {
+    modelStatus.append(statusIcon("✕", true), document.createTextNode(` ${data.model_status === "ok" ? "Output unavailable." : data.model_status}`));
+  }
+  model.replaceChildren(modelStatus);
+  if (completed) {
+    const hasRiskFindings = data.structured.risk_findings.length > 0;
+    const hasSfoLeads = data.structured.sfo_findings.some(finding => ["possible_match", "unclear"].includes(finding.relevance));
+    const investigation = hasRiskFindings || hasSfoLeads;
+    model.append(node("p", investigation ? "Requires Investigation" : "No risk findings identified", "designation"));
+    if (!investigation) {
+      model.append(node("p", "No potential risk findings or SFO leads requiring investigation were identified in the supplied evidence. This does not mean the company has no risks or is safe."));
+    } else {
+      if (hasRiskFindings) model.append(node("p", "The model identified potential risk findings to investigate."));
+      if (hasSfoLeads) model.append(node("p", "Unverified SFO leads require review. A lead does not establish a company match or wrongdoing."));
+    }
     if (data.structured.sfo_findings?.length) {
       model.append(node("h4", "SFO case leads — identity unverified"));
       for (const finding of data.structured.sfo_findings) {
@@ -159,7 +215,27 @@ function displayReport(data, isPending = false) {
         }
       }
     }
-    if (!data.structured.risk_findings.length) {
+    const riskEvidenceIds = new Set(data.structured.risk_findings.flatMap(finding => finding.evidence_ids));
+    const mediaObservations = data.structured.media.filter(observation =>
+      !observation.evidence_ids.length || !observation.evidence_ids.every(id => riskEvidenceIds.has(id))
+    );
+    if (mediaObservations.length) {
+      model.append(node("h4", "Media observations"));
+      for (const observation of mediaObservations) {
+        model.append(node("p", observation.description), node("p", observation.uncertainty, "source-status"));
+        for (const id of observation.evidence_ids) {
+          const evidence = data.evidence.find(item => item.id === id);
+          if (evidence.url) {
+            const link = node("a", "View article");
+            link.href = evidence.url;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            model.append(link);
+          }
+        }
+      }
+    }
+    if (!hasRiskFindings && data.structured.sfo_findings.length) {
       model.append(node("p", "No other potential risk findings were identified in the supplied evidence. This does not mean the company has no risks or is safe."));
     }
     for (const finding of data.structured.risk_findings) {
@@ -168,7 +244,7 @@ function displayReport(data, isPending = false) {
         const evidence = data.evidence.find(item => item.id === id);
         return data.sources.some(source => source.id === evidence.source_id && source.status === "simulated");
       })) {
-        model.append(node("p", "This finding cites simulated evidence, not a real media search.", "source-status"));
+        model.append(node("p", "This finding cites a manually configured fixture, not a real media search. Check the linked article and company identity.", "source-status"));
       }
       if (finding.indicator_ids.length) {
         model.append(node("p", `Demonstration indicators: ${finding.indicator_ids.join(", ")}`));
@@ -190,8 +266,9 @@ function displayReport(data, isPending = false) {
       }
       model.append(details);
     }
+    model.append(node("p", "Potential risk findings are not a payment decision. Verify each against its evidence; valid references do not guarantee the explanation is supported.", "disclaimer"));
     if (data.structured.limitations.length) {
-      model.append(node("p", `Limitations: ${data.structured.limitations.join(" ")}`));
+      model.append(node("p", `Limitations: ${data.structured.limitations.join(" ")}`, "disclaimer"));
     }
   }
   displaySourceStatus(data.completeness);
@@ -205,13 +282,14 @@ function showCompany(number) {
   report.hidden = false;
   message.textContent = "";
   seenSources = {};
-  const title = document.querySelector("#report-title");
-  title.replaceChildren(document.createTextNode(`Company ${number} `));
+  document.querySelector("#report-title").textContent = "Company Name: Loading…";
+  const registration = document.querySelector("#report-registration");
+  registration.replaceChildren(document.createTextNode(`Registration number: ${number} — `));
   const link = node("a", "View official Companies House record");
   link.href = `https://find-and-update.company-information.service.gov.uk/company/${encodeURIComponent(number)}`;
   link.target = "_blank";
   link.rel = "noopener noreferrer";
-  title.append(link);
+  registration.append(link);
   document.querySelector("#report-status").textContent = "Gathering information…";
   for (const id of ["profile", "filings", "officers", "media", "sfo-cases"]) document.getElementById(id).textContent = "Loading…";
   document.querySelector("#indicators").textContent = "Waiting for report…";
@@ -225,7 +303,7 @@ function showCompany(number) {
     if (generation === current) displaySource(JSON.parse(event.data));
   });
   currentStream.addEventListener("model", event => {
-    if (generation === current) document.querySelector("#model").textContent = JSON.parse(event.data).message;
+    if (generation === current) document.querySelector("#model").textContent = "Model status: Processing";
   });
   currentStream.addEventListener("partial_report", event => {
     if (generation === current) displayReport(JSON.parse(event.data), true);
@@ -237,6 +315,10 @@ function showCompany(number) {
   currentStream.onerror = () => {
     currentStream.close();
     if (generation === current) {
+      if (!seenSources.profile) document.querySelector("#report-title").textContent = "Company Name: Unknown";
+      const modelStatus = node("p", "Model status: ");
+      modelStatus.append(statusIcon("✕", true), document.createTextNode(" Report stream interrupted."));
+      document.querySelector("#model").replaceChildren(modelStatus);
       document.querySelector("#report-status").textContent = "Report stream interrupted. Displayed source data may be incomplete; retry the search.";
     }
   };

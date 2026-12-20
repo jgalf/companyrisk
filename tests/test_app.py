@@ -67,6 +67,13 @@ class AppTests(unittest.TestCase):
         self.assertEqual(data["results"], [])
         self.assertIn("no real news", data["notice"])
 
+        forestry = self.client.get("/api/company/06455149/adverse-media").json()
+        self.assertTrue(forestry["simulated"])
+        self.assertTrue(forestry["fixture_available"])
+        self.assertEqual(len(forestry["results"]), 1)
+        self.assertEqual(forestry["results"][0]["url"], "https://www.bbc.co.uk/news/articles/crm932z8vx1o")
+        self.assertIn("company identity", forestry["results"][0]["excerpt"])
+
         unknown = self.client.get("/api/company/12345678/adverse-media").json()
         self.assertFalse(unknown["fixture_available"])
         self.assertIn("not evidence", unknown["notice"])

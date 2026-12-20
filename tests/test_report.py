@@ -74,6 +74,25 @@ class ReferenceTests(unittest.TestCase):
         with self.assertRaises(llm.ModelError):
             llm.validate_references(StructuredReport.model_validate(output), self.evidence, [])
 
+    def test_configured_article_must_be_cited(self):
+        article = Evidence(id="adverse-media-0", source_id="adverse-media",
+                           url="https://example.com/article",
+                           data={"fixture_type": "article_summary"})
+        output = example_structured()
+        with self.assertRaisesRegex(llm.ModelError, "omitted a manually configured article"):
+            llm.validate_references(StructuredReport.model_validate(output), self.evidence + [article], [])
+        output["media"] = [{"description": "A reported concern.",
+                            "uncertainty": "Verify the article and identity.",
+                            "evidence_ids": ["adverse-media-0"]}]
+        llm.validate_references(StructuredReport.model_validate(output), self.evidence + [article], [])
+        article.data["review_as_potential_risk"] = True
+        with self.assertRaisesRegex(llm.ModelError, "omitted an article marked for potential risk review"):
+            llm.validate_references(StructuredReport.model_validate(output), self.evidence + [article], [])
+        output["media"] = []
+        output["risk_findings"] = [{"title": "Article to review", "explanation": "Verify the article and identity.",
+                                    "evidence_ids": ["adverse-media-0"], "indicator_ids": []}]
+        llm.validate_references(StructuredReport.model_validate(output), self.evidence + [article], [])
+
     def test_findings_must_cite_evidence_and_cover_flagged_indicators(self):
         indicators = assess({"company_status": "dissolved"}, date(2024, 1, 1))
         output = example_structured()
@@ -145,6 +164,27 @@ class AsyncReportTests(unittest.IsolatedAsyncioTestCase):
         self.sfo_search = patcher.start()
         self.sfo_search.return_value = {"query": "Example Fixture Ltd", "results": [], "total": 0}
         self.addCleanup(patcher.stop)
+
+    async def test_configured_media_article_is_sent_to_model_with_link(self):
+        async def fake_section(number, section):
+            if section == "profile":
+                return {"company_name": "ETHICAL FORESTRY LTD", "company_number": number}
+            return {"items": [], "total_count": 0}
+
+        with patch("app.pipeline.company_section", side_effect=fake_section), \
+             patch("app.pipeline.enriched_officers", new=AsyncMock(
+                 return_value={"items": [], "total_results": 0, "complete": True})), \
+             patch("app.llm.structure_report", new=AsyncMock(
+                 return_value=StructuredReport.model_validate(example_structured()))) as model:
+            events = [value async for value in report_events("06455149")]
+
+        report = json.loads(next(value for value in events if value.startswith("event: report")).split("data: ", 1)[1])
+        media = next(item for item in report["evidence"] if item["source_id"] == "adverse-media")
+        self.assertEqual(media["url"], "https://www.bbc.co.uk/news/articles/crm932z8vx1o")
+        self.assertEqual(media["data"]["fixture_type"], "article_summary")
+        model_media = next(item for item in model.await_args.args[0] if item.source_id == "adverse-media")
+        self.assertEqual(model_media.url, media["url"])
+        self.assertEqual(model_media.data, media["data"])
 
     async def test_sfo_search_request_and_results(self):
         requests = []

@@ -15,8 +15,9 @@ more than 3-4 hours. See [README.md](README.md) for running instructions.
   The system cannot verify that a recipient's bank account belongs to the
   company, or establish that a payment is safe.
 - Do not attribute fictional allegations to real companies. The Tunic & Co UK
-  Limited mock-media fixture is empty; it is **not** a real search or evidence
-  that adverse coverage does not exist.
+  Limited mock-media fixture is empty; Ethical Forestry Ltd has a manually
+  configured BBC article summary and link. Neither is a live media search,
+  and an empty fixture is not evidence that adverse coverage does not exist.
 - For objective facts, use versioned deterministic RAG rules rather than
   allowing the LLM to choose ratings. Missing or unsupported facts are
   unknown; green is not currently used. These are demonstration thresholds,
@@ -29,7 +30,13 @@ more than 3-4 hours. See [README.md](README.md) for running instructions.
   explicit selection. Entering both identifiers together is not implemented.
 - Companies House provides company details, the first 10 filings, and the
   first 10 officers. The UI displays separate details, timeline and officer
-  panels, plus source statuses and expandable report JSON.
+  panels, plus source statuses and expandable report JSON. Its report header
+  shows the registered name, registration number and official record link.
+- The Model Risks Report appears before source status. Its designation is
+  derived from model output: potential risk findings or SFO leads classified
+  as possible or unclear matches require investigation; otherwise no risk
+  findings were identified in the supplied evidence. Pending or failed model
+  runs have no designation. Source ticks indicate retrieval, not risk.
 - GOV.UK Search provides up to 10 SFO case-page results using the registered
   name as a quoted phrase without a final company-type suffix. These are
   unverified leads, not confirmed company matches; they are displayed
@@ -69,25 +76,20 @@ more than 3-4 hours. See [README.md](README.md) for running instructions.
 - Three live reports for the first Ethical Forestry name match succeeded with
   an SFO lead after the corrective-retry change; they took approximately 18,
   28 and 34 seconds. Outputs and latency remain variable.
-- The user then reported `Claude request timed out` for the live app. The
-  app had a four-second model timeout; it was changed to 60 seconds with an
-  early partial report. **The user has not yet retested this fix against live
-  Companies House data.** The longer deadline may still be exceeded.
-- After that change, 18 automated tests passed, including simulated slow
-  model responses, timeout handling and stream cancellation. An isolated
-  browser check covered the missing-credentials flow, not the live Claude
-  success path. Pylance checks previously timed out; Python compilation passed.
-- The latest work was committed by the user; the worktree was clean when this
-  handoff was written. Check `git status --short` again before making changes.
+- The earlier four-second model timeout was increased to 60 seconds with an
+  early partial report. Live browser checks subsequently returned Claude
+  reports for Tunic and the first Ethical Forestry match; the longer deadline
+  can still be exceeded.
+- After the SFO corrective-retry change, 26 automated tests passed, including
+  model validation, timeout handling and stream cancellation.
 - Keep keys out of chat and source control. The `agent` conda environment is
   available locally; each reviewer needs their own keys for live sources.
 
 ## Priorities next
 
-1. Restart the app as described in the README and **retest Tunic live**.
-   Confirm the partial report appears, Claude eventually returns, and the UI
-   shows evidence-backed output. If it fails, inspect the displayed error
-   without sharing credentials.
+1. Retest the report after changes using live sources when practical. Confirm
+   the partial report appears, Claude eventually returns, and the UI shows
+   evidence-backed output. Inspect errors without sharing credentials.
 2. Measure time to useful source data and final report on several runs; assess
    whether the 10-second target is met in practice. Do not equate an early
    partial report with a completed LLM report.

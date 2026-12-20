@@ -174,6 +174,17 @@ async def enriched_officers(company_number: str) -> dict[str, Any]:
 def mock_adverse_media(company_number: str) -> dict[str, Any]:
     fixtures = {
         "15259143": [],
+        "06455149": [{
+            "title": "BBC: Men jailed over tree-planting investment scam",
+            "url": "https://www.bbc.co.uk/news/articles/crm932z8vx1o",
+            "excerpt": (
+                "The BBC reports that three former directors of Ethical Forestry Ltd "
+                "were jailed after admitting fraudulent trading in a tree-planting "
+                "investment scheme. Check the article and company identity."
+            ),
+            "fixture_type": "article_summary",
+            "review_as_potential_risk": True,
+        }],
     }
     return {
         "source": "Mock adverse-media register",
@@ -182,7 +193,7 @@ def mock_adverse_media(company_number: str) -> dict[str, Any]:
         "fixture_available": company_number in fixtures,
         "results": fixtures.get(company_number, []),
         "notice": (
-            "Synthetic fixture only; no real news or media search was performed. "
+            "Manually configured fixture only; no real news or media search was performed. "
             "An empty fixture is not evidence that adverse coverage does not exist."
         ),
     }

@@ -51,9 +51,22 @@ provider terms before using real company data.
 
 Search `15259143` for the Tunic & Co UK Limited example, or select **Company
 name** and choose a candidate. The UI progressively shows Companies House
-source status, details, filings and officer appointments. A Claude risk
-synthesis follows when available, with expandable evidence and source links;
-the full structured JSON remains available separately.
+source status, details, filings and officer appointments. The report header
+shows the registered name when available, the registration number and a link
+to the official Companies House record. The Model Risks Report appears first,
+with expandable evidence and source links; the full structured JSON remains
+available separately. Source ticks indicate successful retrieval, not the
+absence of risk.
+Media observations whose evidence is already covered by risk findings are
+not repeated in the displayed synthesis; they remain in the full JSON.
+
+When the model completes, the UI labels the report **Requires Investigation**
+if it identifies a potential risk finding or an SFO lead classified as a
+possible or unclear match. Otherwise, it says **No risk findings identified**
+in the supplied evidence. This designation is derived from the model's
+output; it is not a payment recommendation, proof of wrongdoing, or a
+finding that the company is safe. Unverified SFO leads require identity
+checks. No designation is shown while the model is processing or if it fails.
 
 The SFO section searches GOV.UK case pages using the registered company
 name without a final Limited, Ltd, PLC or LLP suffix, as a quoted phrase.
@@ -66,10 +79,16 @@ does not establish that no case exists. This search does not cover every SFO
 publication or all adverse media, and phrase search can miss trading names or
 other variants. No additional API key is required.
 
-The adverse-media fixture for Tunic is empty and explicitly simulated; **no
-real media search is performed**. Other company numbers have no configured
-fixture. An empty fixture is not evidence that no adverse media exists.
-Since live media coverage is missing, every report is marked partial.
+The media fixture for Ethical Forestry Ltd (`06455149`) contains a
+manually configured summary and link to the BBC article supplied for the
+demo. Check the original article and company identity. Tunic's fixture is
+empty; other company numbers have no configured fixture. **No live media
+search is performed**. An empty fixture is not evidence that no adverse media
+exists. Since live media coverage is missing, every report is marked partial.
+The model must cite each configured article in either a media observation or
+a risk finding; an article marked for potential risk review must be cited in
+a risk finding. An omission causes a bounded retry and then an explicit error
+if unresolved.
 
 The report JSON includes fields such as the following (illustrative excerpt):
 

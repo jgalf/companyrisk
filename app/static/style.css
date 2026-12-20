@@ -7,10 +7,13 @@ button { cursor: pointer; }
 #match-list { padding-left: 1.5rem; }
 #match-list button { text-align: left; }
 pre { background: #f4f6f8; overflow: auto; padding: .75rem; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 28rem; }
-h2 a { font-size: .55em; font-weight: normal; }
 dt { font-weight: 600; }
 dd { margin: 0 0 .4rem; }
 .source-status { color: #485968; }
+.status-icon { color: #17212b; font-weight: 700; }
+.status-icon.failed { color: #68747f; }
+.designation { font-size: 1.2rem; font-weight: 700; }
+.disclaimer { background: #f0f2f4; border-left: .25rem solid #65717a; padding: .75rem; }
 .rating { border-left: .35rem solid #65717a; padding: .5rem; }
 .rating.red { border-color: #b42318; background: #fff1f0; }
 .rating.amber { border-color: #a45b00; background: #fff7e6; }

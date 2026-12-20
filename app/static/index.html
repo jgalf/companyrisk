@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Company research prototype</title>
-  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/style.css?v=2">
 </head>
 <body>
   <main>
@@ -28,21 +28,21 @@
     </section>
     <section id="report" hidden>
       <h2 id="report-title"></h2>
+      <p id="report-registration"></p>
       <p id="report-status" role="status" aria-live="polite">Gathering information…</p>
-      <p>Colours are demonstration indicators for individual facts, not an overall risk score or a statement that payment is safe.</p>
+      <article><h3>Model Risks Report</h3><div id="model">Waiting for sources…</div></article>
       <article><h3>Source status and completeness</h3><div id="sources">Waiting for sources…</div></article>
-      <article><h3>Claude risk synthesis</h3><div id="model">Waiting for sources…</div></article>
       <h2>Companies House</h2>
       <article><h3>Company details</h3><div id="profile">Loading…</div></article>
       <article><h3>Timeline and filings</h3><div id="filings">Loading…</div></article>
       <article><h3>Officers</h3><div id="officers">Loading…</div></article>
-      <article><h3>Demonstration indicators</h3><div id="indicators">Waiting for report…</div></article>
+      <article><h3>Demonstration indicators</h3><p>Colours are demonstration indicators for individual facts, not an overall risk score or a statement that payment is safe.</p><div id="indicators">Waiting for report…</div></article>
       <article><h3>SFO case search — unverified leads</h3><div id="sfo-cases">Loading…</div></article>
       <h2>Adverse media</h2>
       <article><h3>Adverse media — simulated</h3><div id="media">Loading…</div></article>
       <details><summary>Full report JSON</summary><pre id="report-json">Waiting for report…</pre></details>
     </section>
   </main>
-  <script src="/static/app.js?v=3"></script>
+  <script src="/static/app.js?v=7"></script>
 </body>
 </html>

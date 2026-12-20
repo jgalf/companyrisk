@@ -114,7 +114,7 @@ def build_evidence(sources: list[SourceResult]) -> list[Evidence]:
             items = source.data.get("results" if source.id in ("adverse-media", "sfo-cases") else "items", [])
             for index, item in enumerate(items):
                 evidence.append(Evidence(id=f"{source.id}-{index}", source_id=source.id,
-                                         url=item["url"] if source.id == "sfo-cases" else source.url,
+                                         url=item.get("url") if source.id in ("adverse-media", "sfo-cases") else source.url,
                                          data=item))
     return evidence
 
