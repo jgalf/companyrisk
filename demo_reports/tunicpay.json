@@ -1,0 +1,535 @@
+{
+  "schema_version": "3.0",
+  "status": "partial",
+  "company_number": "15259143",
+  "generated_at": "2026-12-22T12:02:27.665612+00:00",
+  "assessment_date": "2026-12-22",
+  "sources": [
+    {
+      "id": "profile",
+      "status": "ok",
+      "message": "Company profile retrieved.",
+      "retrieved_at": "2026-12-22T12:02:18.661484+00:00",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/15259143",
+      "data": {
+        "company_name": "TUNIC & CO UK LIMITED",
+        "company_number": "15259143",
+        "company_status": "active",
+        "date_of_creation": "2023-11-03",
+        "has_insolvency_history": false,
+        "registered_office_address": {
+          "address_line_1": "3 Waterhouse Square",
+          "address_line_2": "138-142 Holborn",
+          "locality": "London",
+          "postal_code": "EC1N 2SW",
+          "country": "England"
+        },
+        "accounts": {
+          "overdue": false,
+          "next_due": "2027-09-30"
+        },
+        "confirmation_statement": {
+          "overdue": false,
+          "next_due": "2027-11-16",
+          "last_made_up_to": "2026-11-02"
+        }
+      }
+    },
+    {
+      "id": "officers",
+      "status": "ok",
+      "message": "Officer list and appointment counts retrieved.",
+      "retrieved_at": "2026-12-22T12:02:18.860224+00:00",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/15259143/officers",
+      "data": {
+        "items": [
+          {
+            "name": "BARAWID, Robin Nichol",
+            "role": "director",
+            "appointed_on": "2023-11-03",
+            "resigned_on": null,
+            "active_appointments": 1,
+            "appointments_status": "ok"
+          },
+          {
+            "name": "GOULIMIS, Nicky Maria",
+            "role": "director",
+            "appointed_on": "2023-11-03",
+            "resigned_on": null,
+            "active_appointments": 1,
+            "appointments_status": "ok"
+          }
+        ],
+        "total_results": 2,
+        "complete": true
+      }
+    },
+    {
+      "id": "filing-history",
+      "status": "partial",
+      "message": "Only part of the filing history was retrieved.",
+      "retrieved_at": "2026-12-22T12:02:18.698990+00:00",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/15259143/filing-history",
+      "data": {
+        "items": [
+          {
+            "date": "2026-11-11",
+            "description": "confirmation-statement-with-no-updates",
+            "category": "confirmation-statement",
+            "type": "CS01",
+            "transaction_id": "MzU1NTM2MjMyOWFkaXF6a2N4"
+          },
+          {
+            "date": "2026-07-28",
+            "description": "change-person-director-company-with-change-date",
+            "category": "officers",
+            "type": "CH01",
+            "transaction_id": "MzUzNTUwMDM5OWFkaXF6a2N4"
+          },
+          {
+            "date": "2026-07-28",
+            "description": "change-person-director-company-with-change-date",
+            "category": "officers",
+            "type": "CH01",
+            "transaction_id": "MzUzNTUwMDM5M2FkaXF6a2N4"
+          },
+          {
+            "date": "2026-07-27",
+            "description": "change-registered-office-address-company-with-date-old-address-new-address",
+            "category": "address",
+            "type": "AD01",
+            "transaction_id": "MzUzNTIyMDI0M2FkaXF6a2N4"
+          },
+          {
+            "date": "2026-04-14",
+            "description": "accounts-with-accounts-type-total-exemption-full",
+            "category": "accounts",
+            "type": "AA",
+            "transaction_id": "MzUxNjAzNjg3MmFkaXF6a2N4"
+          },
+          {
+            "date": "2025-12-09",
+            "description": "notification-of-a-person-with-significant-control",
+            "category": "persons-with-significant-control",
+            "type": "PSC02",
+            "transaction_id": "MzQ5MzA3NzAzOGFkaXF6a2N4"
+          },
+          {
+            "date": "2025-11-12",
+            "description": "confirmation-statement-with-no-updates",
+            "category": "confirmation-statement",
+            "type": "CS01",
+            "transaction_id": "MzQ4ODMyMTM5MmFkaXF6a2N4"
+          },
+          {
+            "date": "2025-11-12",
+            "description": "cessation-of-a-person-with-significant-control",
+            "category": "persons-with-significant-control",
+            "type": "PSC07",
+            "transaction_id": "MzQ4ODMyMDM0OGFkaXF6a2N4"
+          },
+          {
+            "date": "2025-11-12",
+            "description": "cessation-of-a-person-with-significant-control",
+            "category": "persons-with-significant-control",
+            "type": "PSC07",
+            "transaction_id": "MzQ4ODMyMDMyNmFkaXF6a2N4"
+          },
+          {
+            "date": "2025-06-25",
+            "description": "accounts-with-accounts-type-total-exemption-full",
+            "category": "accounts",
+            "type": "AA",
+            "transaction_id": "MzQ3MTQ0OTA3M2FkaXF6a2N4"
+          }
+        ],
+        "total_count": 14,
+        "complete": false
+      }
+    },
+    {
+      "id": "adverse-media",
+      "status": "simulated",
+      "message": "Manually configured fixture only; no real news or media search was performed. An empty fixture is not evidence that adverse coverage does not exist.",
+      "retrieved_at": "2026-12-22T12:02:18.480196+00:00",
+      "url": null,
+      "data": {
+        "source": "Mock adverse-media register",
+        "simulated": true,
+        "retrieved_at": "2026-12-22T12:02:18.480178+00:00",
+        "fixture_available": true,
+        "results": [],
+        "notice": "Manually configured fixture only; no real news or media search was performed. An empty fixture is not evidence that adverse coverage does not exist."
+      }
+    },
+    {
+      "id": "sfo-cases",
+      "status": "ok",
+      "message": "Search results are unverified leads and may concern unrelated entities. No results do not prove that no case exists.",
+      "retrieved_at": "2026-12-22T12:02:18.886601+00:00",
+      "url": "https://www.gov.uk/sfo-cases",
+      "data": {
+        "query": "\"TUNIC & CO UK\"",
+        "results": [],
+        "total": 0
+      }
+    }
+  ],
+  "evidence": [
+    {
+      "id": "profile",
+      "source_id": "profile",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/15259143",
+      "data": {
+        "company_name": "TUNIC & CO UK LIMITED",
+        "company_number": "15259143",
+        "company_status": "active",
+        "date_of_creation": "2023-11-03",
+        "has_insolvency_history": false,
+        "registered_office_address": {
+          "address_line_1": "3 Waterhouse Square",
+          "address_line_2": "138-142 Holborn",
+          "locality": "London",
+          "postal_code": "EC1N 2SW",
+          "country": "England"
+        },
+        "accounts": {
+          "overdue": false,
+          "next_due": "2027-09-30"
+        },
+        "confirmation_statement": {
+          "overdue": false,
+          "next_due": "2027-11-16",
+          "last_made_up_to": "2026-11-02"
+        }
+      }
+    },
+    {
+      "id": "officers-0",
+      "source_id": "officers",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/15259143/officers",
+      "data": {
+        "name": "BARAWID, Robin Nichol",
+        "role": "director",
+        "appointed_on": "2023-11-03",
+        "resigned_on": null,
+        "active_appointments": 1,
+        "appointments_status": "ok"
+      }
+    },
+    {
+      "id": "officers-1",
+      "source_id": "officers",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/15259143/officers",
+      "data": {
+        "name": "GOULIMIS, Nicky Maria",
+        "role": "director",
+        "appointed_on": "2023-11-03",
+        "resigned_on": null,
+        "active_appointments": 1,
+        "appointments_status": "ok"
+      }
+    },
+    {
+      "id": "filing-history-0",
+      "source_id": "filing-history",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/15259143/filing-history",
+      "data": {
+        "date": "2026-11-11",
+        "description": "confirmation-statement-with-no-updates",
+        "category": "confirmation-statement",
+        "type": "CS01",
+        "transaction_id": "MzU1NTM2MjMyOWFkaXF6a2N4"
+      }
+    },
+    {
+      "id": "filing-history-1",
+      "source_id": "filing-history",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/15259143/filing-history",
+      "data": {
+        "date": "2026-07-28",
+        "description": "change-person-director-company-with-change-date",
+        "category": "officers",
+        "type": "CH01",
+        "transaction_id": "MzUzNTUwMDM5OWFkaXF6a2N4"
+      }
+    },
+    {
+      "id": "filing-history-2",
+      "source_id": "filing-history",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/15259143/filing-history",
+      "data": {
+        "date": "2026-07-28",
+        "description": "change-person-director-company-with-change-date",
+        "category": "officers",
+        "type": "CH01",
+        "transaction_id": "MzUzNTUwMDM5M2FkaXF6a2N4"
+      }
+    },
+    {
+      "id": "filing-history-3",
+      "source_id": "filing-history",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/15259143/filing-history",
+      "data": {
+        "date": "2026-07-27",
+        "description": "change-registered-office-address-company-with-date-old-address-new-address",
+        "category": "address",
+        "type": "AD01",
+        "transaction_id": "MzUzNTIyMDI0M2FkaXF6a2N4"
+      }
+    },
+    {
+      "id": "filing-history-4",
+      "source_id": "filing-history",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/15259143/filing-history",
+      "data": {
+        "date": "2026-04-14",
+        "description": "accounts-with-accounts-type-total-exemption-full",
+        "category": "accounts",
+        "type": "AA",
+        "transaction_id": "MzUxNjAzNjg3MmFkaXF6a2N4"
+      }
+    },
+    {
+      "id": "filing-history-5",
+      "source_id": "filing-history",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/15259143/filing-history",
+      "data": {
+        "date": "2025-12-09",
+        "description": "notification-of-a-person-with-significant-control",
+        "category": "persons-with-significant-control",
+        "type": "PSC02",
+        "transaction_id": "MzQ5MzA3NzAzOGFkaXF6a2N4"
+      }
+    },
+    {
+      "id": "filing-history-6",
+      "source_id": "filing-history",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/15259143/filing-history",
+      "data": {
+        "date": "2025-11-12",
+        "description": "confirmation-statement-with-no-updates",
+        "category": "confirmation-statement",
+        "type": "CS01",
+        "transaction_id": "MzQ4ODMyMTM5MmFkaXF6a2N4"
+      }
+    },
+    {
+      "id": "filing-history-7",
+      "source_id": "filing-history",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/15259143/filing-history",
+      "data": {
+        "date": "2025-11-12",
+        "description": "cessation-of-a-person-with-significant-control",
+        "category": "persons-with-significant-control",
+        "type": "PSC07",
+        "transaction_id": "MzQ4ODMyMDM0OGFkaXF6a2N4"
+      }
+    },
+    {
+      "id": "filing-history-8",
+      "source_id": "filing-history",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/15259143/filing-history",
+      "data": {
+        "date": "2025-11-12",
+        "description": "cessation-of-a-person-with-significant-control",
+        "category": "persons-with-significant-control",
+        "type": "PSC07",
+        "transaction_id": "MzQ4ODMyMDMyNmFkaXF6a2N4"
+      }
+    },
+    {
+      "id": "filing-history-9",
+      "source_id": "filing-history",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/15259143/filing-history",
+      "data": {
+        "date": "2025-06-25",
+        "description": "accounts-with-accounts-type-total-exemption-full",
+        "category": "accounts",
+        "type": "AA",
+        "transaction_id": "MzQ3MTQ0OTA3M2FkaXF6a2N4"
+      }
+    }
+  ],
+  "structured": {
+    "company": {
+      "name": {
+        "value": "TUNIC & CO UK LIMITED",
+        "evidence_ids": [
+          "profile"
+        ]
+      },
+      "number": {
+        "value": "15259143",
+        "evidence_ids": [
+          "profile"
+        ]
+      },
+      "status": {
+        "value": "active",
+        "evidence_ids": [
+          "profile"
+        ]
+      },
+      "incorporation_date": {
+        "value": "2023-11-03",
+        "evidence_ids": [
+          "profile"
+        ]
+      },
+      "registered_address": {
+        "value": "3 Waterhouse Square, 138-142 Holborn, London, EC1N 2SW, England",
+        "evidence_ids": [
+          "profile"
+        ]
+      },
+      "accounts_overdue": {
+        "value": "false",
+        "evidence_ids": [
+          "profile"
+        ]
+      }
+    },
+    "timeline": [
+      {
+        "date": "2023-11-03",
+        "date_type": "incorporation_date",
+        "description": "Company incorporated",
+        "evidence_ids": [
+          "profile"
+        ]
+      },
+      {
+        "date": "2023-11-03",
+        "date_type": "appointment_date",
+        "description": "Robin Nichol BARAWID appointed as director",
+        "evidence_ids": [
+          "officers-0"
+        ]
+      },
+      {
+        "date": "2023-11-03",
+        "date_type": "appointment_date",
+        "description": "Nicky Maria GOULIMIS appointed as director",
+        "evidence_ids": [
+          "officers-1"
+        ]
+      },
+      {
+        "date": "2025-06-25",
+        "date_type": "filing_date",
+        "description": "Accounts filed with total exemption",
+        "evidence_ids": [
+          "filing-history-9"
+        ]
+      },
+      {
+        "date": "2025-11-12",
+        "date_type": "filing_date",
+        "description": "Confirmation statement filed with no updates",
+        "evidence_ids": [
+          "filing-history-6"
+        ]
+      },
+      {
+        "date": "2025-11-12",
+        "date_type": "other",
+        "description": "Cessation of persons with significant control",
+        "evidence_ids": [
+          "filing-history-7",
+          "filing-history-8"
+        ]
+      },
+      {
+        "date": "2025-12-09",
+        "date_type": "filing_date",
+        "description": "Notification of a person with significant control",
+        "evidence_ids": [
+          "filing-history-5"
+        ]
+      },
+      {
+        "date": "2026-04-14",
+        "date_type": "filing_date",
+        "description": "Accounts filed with total exemption",
+        "evidence_ids": [
+          "filing-history-4"
+        ]
+      },
+      {
+        "date": "2026-07-27",
+        "date_type": "filing_date",
+        "description": "Change of registered office address",
+        "evidence_ids": [
+          "filing-history-3"
+        ]
+      },
+      {
+        "date": "2026-07-28",
+        "date_type": "filing_date",
+        "description": "Changes to directors",
+        "evidence_ids": [
+          "filing-history-1",
+          "filing-history-2"
+        ]
+      }
+    ],
+    "officers": [
+      {
+        "name": "BARAWID, Robin Nichol",
+        "role": "director",
+        "evidence_ids": [
+          "officers-0"
+        ]
+      },
+      {
+        "name": "GOULIMIS, Nicky Maria",
+        "role": "director",
+        "evidence_ids": [
+          "officers-1"
+        ]
+      }
+    ],
+    "media": [],
+    "risk_findings": [],
+    "sfo_findings": [],
+    "limitations": [
+      "Filing history was only partially retrieved; a complete record of all company filings is not available.",
+      "No adverse media search was performed; the absence of media observations does not indicate that no coverage exists.",
+      "SFO case search returned no results; this does not prove that no cases exist or involve this company."
+    ]
+  },
+  "model_status": "ok",
+  "indicators": [
+    {
+      "id": "status",
+      "title": "Company status",
+      "rating": "unknown",
+      "explanation": "No demonstration rule is defined for this status.",
+      "evidence_ids": [
+        "profile"
+      ],
+      "rule_version": "1.0"
+    },
+    {
+      "id": "age",
+      "title": "Company age",
+      "rating": "unknown",
+      "explanation": "No demonstration rule is defined for companies at least ten months old.",
+      "evidence_ids": [
+        "profile"
+      ],
+      "rule_version": "1.0"
+    }
+  ],
+  "completeness": {
+    "filled": 5,
+    "total": 5,
+    "percentage": 100,
+    "definition": "Populated Companies House identity fields: name, number, status, incorporation date and address. Not a risk or quality score."
+  },
+  "prompt_version": "3.3",
+  "model": "claude-haiku-4-5-20251001",
+  "rules_version": "1.0",
+  "duration_ms": 9518
+}

@@ -1,0 +1,649 @@
+{
+  "schema_version": "3.0",
+  "status": "partial",
+  "company_number": "06455149",
+  "generated_at": "2026-12-22T12:06:44.084672+00:00",
+  "assessment_date": "2026-12-22",
+  "sources": [
+    {
+      "id": "profile",
+      "status": "ok",
+      "message": "Company profile retrieved.",
+      "retrieved_at": "2026-12-22T12:06:29.721287+00:00",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/06455149",
+      "data": {
+        "company_name": "ETHICAL FORESTRY LTD",
+        "company_number": "06455149",
+        "company_status": "liquidation",
+        "date_of_creation": "2007-12-17",
+        "has_insolvency_history": true,
+        "has_been_liquidated": false,
+        "registered_office_address": {
+          "address_line_1": "Fortus Recovery Limited, Grove House Meridians Cross",
+          "address_line_2": "Ocean Village",
+          "locality": "Southampton",
+          "postal_code": "SO14 3TJ"
+        },
+        "accounts": {
+          "overdue": true,
+          "next_due": "2016-06-30"
+        },
+        "confirmation_statement": {
+          "overdue": true,
+          "next_due": "2017-01-29"
+        }
+      }
+    },
+    {
+      "id": "officers",
+      "status": "ok",
+      "message": "Officer list and appointment counts retrieved.",
+      "retrieved_at": "2026-12-22T12:06:30.649936+00:00",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/06455149/officers",
+      "data": {
+        "items": [
+          {
+            "name": "PICKARD, Michelle Jayne",
+            "role": "secretary",
+            "appointed_on": "2007-12-17",
+            "resigned_on": null,
+            "active_appointments": 1,
+            "appointments_status": "ok"
+          },
+          {
+            "name": "GREENAWAY, Stephen Philip",
+            "role": "director",
+            "appointed_on": "2007-12-17",
+            "resigned_on": null,
+            "active_appointments": 4,
+            "appointments_status": "ok"
+          },
+          {
+            "name": "PICKARD, Matthew",
+            "role": "director",
+            "appointed_on": "2007-12-17",
+            "resigned_on": null,
+            "active_appointments": 4,
+            "appointments_status": "ok"
+          },
+          {
+            "name": "LAVER, Paul Adam",
+            "role": "director",
+            "appointed_on": "2009-11-16",
+            "resigned_on": "2019-04-10",
+            "active_appointments": 0,
+            "appointments_status": "ok"
+          }
+        ],
+        "total_results": 4,
+        "complete": true
+      }
+    },
+    {
+      "id": "filing-history",
+      "status": "partial",
+      "message": "Only part of the filing history was retrieved.",
+      "retrieved_at": "2026-12-22T12:06:29.873273+00:00",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/06455149/filing-history",
+      "data": {
+        "items": [
+          {
+            "date": "2026-02-20",
+            "description": "liquidation-voluntary-statement-of-receipts-and-payments-with-brought-down-date",
+            "category": "insolvency",
+            "type": "LIQ03",
+            "transaction_id": "MzUwNTE4MDk0MWFkaXF6a2N4"
+          },
+          {
+            "date": "2025-02-14",
+            "description": "liquidation-voluntary-statement-of-receipts-and-payments-with-brought-down-date",
+            "category": "insolvency",
+            "type": "LIQ03",
+            "transaction_id": "MzQ1NDc4ODcwMWFkaXF6a2N4"
+          },
+          {
+            "date": "2024-05-03",
+            "description": "liquidation-voluntary-appointment-of-liquidator",
+            "category": "insolvency",
+            "type": "600",
+            "transaction_id": "MzQxOTU3Nzk2N2FkaXF6a2N4"
+          },
+          {
+            "date": "2024-04-17",
+            "description": "liquidation-voluntary-removal-of-liquidator-by-court",
+            "category": "insolvency",
+            "type": "LIQ10",
+            "transaction_id": "MzQxNzMxNDM5OGFkaXF6a2N4"
+          },
+          {
+            "date": "2024-02-21",
+            "description": "liquidation-voluntary-statement-of-receipts-and-payments-with-brought-down-date",
+            "category": "insolvency",
+            "type": "LIQ03",
+            "transaction_id": "MzQxMTMxMTEzMmFkaXF6a2N4"
+          },
+          {
+            "date": "2023-06-07",
+            "description": "termination-director-company-with-name-termination-date",
+            "category": "officers",
+            "type": "TM01",
+            "transaction_id": "MzM4MTM5NTY1OWFkaXF6a2N4"
+          },
+          {
+            "date": "2023-02-16",
+            "description": "liquidation-voluntary-statement-of-receipts-and-payments-with-brought-down-date",
+            "category": "insolvency",
+            "type": "LIQ03",
+            "transaction_id": "MzM2ODYzMDQzOWFkaXF6a2N4"
+          },
+          {
+            "date": "2022-02-18",
+            "description": "liquidation-voluntary-statement-of-receipts-and-payments-with-brought-down-date",
+            "category": "insolvency",
+            "type": "LIQ03",
+            "transaction_id": "MzMyOTgxOTA2NGFkaXF6a2N4"
+          },
+          {
+            "date": "2021-06-25",
+            "description": "change-registered-office-address-company-with-date-old-address-new-address",
+            "category": "address",
+            "type": "AD01",
+            "transaction_id": "MzMwNDQ0NDk1MWFkaXF6a2N4"
+          },
+          {
+            "date": "2021-02-22",
+            "description": "liquidation-voluntary-statement-of-receipts-and-payments-with-brought-down-date",
+            "category": "insolvency",
+            "type": "LIQ03",
+            "transaction_id": "MzI5MTQwMjE2MWFkaXF6a2N4"
+          }
+        ],
+        "total_count": 65,
+        "complete": false
+      }
+    },
+    {
+      "id": "adverse-media",
+      "status": "simulated",
+      "message": "Manually configured fixture only; no real news or media search was performed. An empty fixture is not evidence that adverse coverage does not exist.",
+      "retrieved_at": "2026-12-22T12:06:29.546689+00:00",
+      "url": null,
+      "data": {
+        "source": "Mock adverse-media register",
+        "simulated": true,
+        "retrieved_at": "2026-12-22T12:06:29.546667+00:00",
+        "fixture_available": true,
+        "results": [
+          {
+            "title": "BBC: Men jailed over tree-planting investment scam",
+            "url": "https://www.bbc.co.uk/news/articles/crm932z8vx1o",
+            "excerpt": "The BBC reports that three former directors of Ethical Forestry Ltd were jailed after admitting fraudulent trading in a tree-planting investment scheme. Check the article and company identity.",
+            "fixture_type": "article_summary",
+            "review_as_potential_risk": true
+          }
+        ],
+        "notice": "Manually configured fixture only; no real news or media search was performed. An empty fixture is not evidence that adverse coverage does not exist."
+      }
+    },
+    {
+      "id": "sfo-cases",
+      "status": "ok",
+      "message": "Search results are unverified leads and may concern unrelated entities. No results do not prove that no case exists.",
+      "retrieved_at": "2026-12-22T12:06:30.930579+00:00",
+      "url": "https://www.gov.uk/sfo-cases",
+      "data": {
+        "query": "\"ETHICAL FORESTRY\"",
+        "results": [
+          {
+            "title": "Ethical Forestry Limited ",
+            "description": "The SFO launched an investigation into suspected fraud at Ethical Forestry Limited, an allegedly fraudulent tree-based investment scheme, in 2017.",
+            "public_timestamp": "2026-09-30T11:31:38Z",
+            "url": "https://www.gov.uk/sfo-cases/ethical-forestry-limited"
+          }
+        ],
+        "total": 1
+      }
+    }
+  ],
+  "evidence": [
+    {
+      "id": "profile",
+      "source_id": "profile",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/06455149",
+      "data": {
+        "company_name": "ETHICAL FORESTRY LTD",
+        "company_number": "06455149",
+        "company_status": "liquidation",
+        "date_of_creation": "2007-12-17",
+        "has_insolvency_history": true,
+        "has_been_liquidated": false,
+        "registered_office_address": {
+          "address_line_1": "Fortus Recovery Limited, Grove House Meridians Cross",
+          "address_line_2": "Ocean Village",
+          "locality": "Southampton",
+          "postal_code": "SO14 3TJ"
+        },
+        "accounts": {
+          "overdue": true,
+          "next_due": "2016-06-30"
+        },
+        "confirmation_statement": {
+          "overdue": true,
+          "next_due": "2017-01-29"
+        }
+      }
+    },
+    {
+      "id": "officers-0",
+      "source_id": "officers",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/06455149/officers",
+      "data": {
+        "name": "PICKARD, Michelle Jayne",
+        "role": "secretary",
+        "appointed_on": "2007-12-17",
+        "resigned_on": null,
+        "active_appointments": 1,
+        "appointments_status": "ok"
+      }
+    },
+    {
+      "id": "officers-1",
+      "source_id": "officers",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/06455149/officers",
+      "data": {
+        "name": "GREENAWAY, Stephen Philip",
+        "role": "director",
+        "appointed_on": "2007-12-17",
+        "resigned_on": null,
+        "active_appointments": 4,
+        "appointments_status": "ok"
+      }
+    },
+    {
+      "id": "officers-2",
+      "source_id": "officers",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/06455149/officers",
+      "data": {
+        "name": "PICKARD, Matthew",
+        "role": "director",
+        "appointed_on": "2007-12-17",
+        "resigned_on": null,
+        "active_appointments": 4,
+        "appointments_status": "ok"
+      }
+    },
+    {
+      "id": "officers-3",
+      "source_id": "officers",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/06455149/officers",
+      "data": {
+        "name": "LAVER, Paul Adam",
+        "role": "director",
+        "appointed_on": "2009-11-16",
+        "resigned_on": "2019-04-10",
+        "active_appointments": 0,
+        "appointments_status": "ok"
+      }
+    },
+    {
+      "id": "filing-history-0",
+      "source_id": "filing-history",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/06455149/filing-history",
+      "data": {
+        "date": "2026-02-20",
+        "description": "liquidation-voluntary-statement-of-receipts-and-payments-with-brought-down-date",
+        "category": "insolvency",
+        "type": "LIQ03",
+        "transaction_id": "MzUwNTE4MDk0MWFkaXF6a2N4"
+      }
+    },
+    {
+      "id": "filing-history-1",
+      "source_id": "filing-history",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/06455149/filing-history",
+      "data": {
+        "date": "2025-02-14",
+        "description": "liquidation-voluntary-statement-of-receipts-and-payments-with-brought-down-date",
+        "category": "insolvency",
+        "type": "LIQ03",
+        "transaction_id": "MzQ1NDc4ODcwMWFkaXF6a2N4"
+      }
+    },
+    {
+      "id": "filing-history-2",
+      "source_id": "filing-history",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/06455149/filing-history",
+      "data": {
+        "date": "2024-05-03",
+        "description": "liquidation-voluntary-appointment-of-liquidator",
+        "category": "insolvency",
+        "type": "600",
+        "transaction_id": "MzQxOTU3Nzk2N2FkaXF6a2N4"
+      }
+    },
+    {
+      "id": "filing-history-3",
+      "source_id": "filing-history",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/06455149/filing-history",
+      "data": {
+        "date": "2024-04-17",
+        "description": "liquidation-voluntary-removal-of-liquidator-by-court",
+        "category": "insolvency",
+        "type": "LIQ10",
+        "transaction_id": "MzQxNzMxNDM5OGFkaXF6a2N4"
+      }
+    },
+    {
+      "id": "filing-history-4",
+      "source_id": "filing-history",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/06455149/filing-history",
+      "data": {
+        "date": "2024-02-21",
+        "description": "liquidation-voluntary-statement-of-receipts-and-payments-with-brought-down-date",
+        "category": "insolvency",
+        "type": "LIQ03",
+        "transaction_id": "MzQxMTMxMTEzMmFkaXF6a2N4"
+      }
+    },
+    {
+      "id": "filing-history-5",
+      "source_id": "filing-history",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/06455149/filing-history",
+      "data": {
+        "date": "2023-06-07",
+        "description": "termination-director-company-with-name-termination-date",
+        "category": "officers",
+        "type": "TM01",
+        "transaction_id": "MzM4MTM5NTY1OWFkaXF6a2N4"
+      }
+    },
+    {
+      "id": "filing-history-6",
+      "source_id": "filing-history",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/06455149/filing-history",
+      "data": {
+        "date": "2023-02-16",
+        "description": "liquidation-voluntary-statement-of-receipts-and-payments-with-brought-down-date",
+        "category": "insolvency",
+        "type": "LIQ03",
+        "transaction_id": "MzM2ODYzMDQzOWFkaXF6a2N4"
+      }
+    },
+    {
+      "id": "filing-history-7",
+      "source_id": "filing-history",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/06455149/filing-history",
+      "data": {
+        "date": "2022-02-18",
+        "description": "liquidation-voluntary-statement-of-receipts-and-payments-with-brought-down-date",
+        "category": "insolvency",
+        "type": "LIQ03",
+        "transaction_id": "MzMyOTgxOTA2NGFkaXF6a2N4"
+      }
+    },
+    {
+      "id": "filing-history-8",
+      "source_id": "filing-history",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/06455149/filing-history",
+      "data": {
+        "date": "2021-06-25",
+        "description": "change-registered-office-address-company-with-date-old-address-new-address",
+        "category": "address",
+        "type": "AD01",
+        "transaction_id": "MzMwNDQ0NDk1MWFkaXF6a2N4"
+      }
+    },
+    {
+      "id": "filing-history-9",
+      "source_id": "filing-history",
+      "url": "https://find-and-update.company-information.service.gov.uk/company/06455149/filing-history",
+      "data": {
+        "date": "2021-02-22",
+        "description": "liquidation-voluntary-statement-of-receipts-and-payments-with-brought-down-date",
+        "category": "insolvency",
+        "type": "LIQ03",
+        "transaction_id": "MzI5MTQwMjE2MWFkaXF6a2N4"
+      }
+    },
+    {
+      "id": "adverse-media-0",
+      "source_id": "adverse-media",
+      "url": "https://www.bbc.co.uk/news/articles/crm932z8vx1o",
+      "data": {
+        "title": "BBC: Men jailed over tree-planting investment scam",
+        "url": "https://www.bbc.co.uk/news/articles/crm932z8vx1o",
+        "excerpt": "The BBC reports that three former directors of Ethical Forestry Ltd were jailed after admitting fraudulent trading in a tree-planting investment scheme. Check the article and company identity.",
+        "fixture_type": "article_summary",
+        "review_as_potential_risk": true
+      }
+    },
+    {
+      "id": "sfo-cases-0",
+      "source_id": "sfo-cases",
+      "url": "https://www.gov.uk/sfo-cases/ethical-forestry-limited",
+      "data": {
+        "title": "Ethical Forestry Limited ",
+        "description": "The SFO launched an investigation into suspected fraud at Ethical Forestry Limited, an allegedly fraudulent tree-based investment scheme, in 2017.",
+        "public_timestamp": "2026-09-30T11:31:38Z",
+        "url": "https://www.gov.uk/sfo-cases/ethical-forestry-limited"
+      }
+    }
+  ],
+  "structured": {
+    "company": {
+      "name": {
+        "value": "ETHICAL FORESTRY LTD",
+        "evidence_ids": [
+          "profile"
+        ]
+      },
+      "number": {
+        "value": "06455149",
+        "evidence_ids": [
+          "profile"
+        ]
+      },
+      "status": {
+        "value": "liquidation",
+        "evidence_ids": [
+          "profile"
+        ]
+      },
+      "incorporation_date": {
+        "value": "2007-12-17",
+        "evidence_ids": [
+          "profile"
+        ]
+      },
+      "registered_address": {
+        "value": "Fortus Recovery Limited, Grove House Meridians Cross, Ocean Village, Southampton, SO14 3TJ",
+        "evidence_ids": [
+          "profile"
+        ]
+      },
+      "accounts_overdue": {
+        "value": "true",
+        "evidence_ids": [
+          "profile"
+        ]
+      }
+    },
+    "timeline": [
+      {
+        "date": "2007-12-17",
+        "date_type": "incorporation_date",
+        "description": "Company incorporated",
+        "evidence_ids": [
+          "profile"
+        ]
+      },
+      {
+        "date": "2007-12-17",
+        "date_type": "appointment_date",
+        "description": "Michelle Jayne Pickard appointed as secretary",
+        "evidence_ids": [
+          "officers-0"
+        ]
+      },
+      {
+        "date": "2007-12-17",
+        "date_type": "appointment_date",
+        "description": "Stephen Philip Greenaway appointed as director",
+        "evidence_ids": [
+          "officers-1"
+        ]
+      },
+      {
+        "date": "2007-12-17",
+        "date_type": "appointment_date",
+        "description": "Matthew Pickard appointed as director",
+        "evidence_ids": [
+          "officers-2"
+        ]
+      },
+      {
+        "date": "2009-11-16",
+        "date_type": "appointment_date",
+        "description": "Paul Adam Laver appointed as director",
+        "evidence_ids": [
+          "officers-3"
+        ]
+      },
+      {
+        "date": "2019-04-10",
+        "date_type": "other",
+        "description": "Paul Adam Laver resigned as director",
+        "evidence_ids": [
+          "officers-3"
+        ]
+      },
+      {
+        "date": "2021-06-25",
+        "date_type": "filing_date",
+        "description": "Change of registered office address",
+        "evidence_ids": [
+          "filing-history-8"
+        ]
+      },
+      {
+        "date": "2024-02-21",
+        "date_type": "filing_date",
+        "description": "Liquidation voluntary statement of receipts and payments filed",
+        "evidence_ids": [
+          "filing-history-4"
+        ]
+      },
+      {
+        "date": "2024-04-17",
+        "date_type": "filing_date",
+        "description": "Liquidation voluntary removal of liquidator by court",
+        "evidence_ids": [
+          "filing-history-3"
+        ]
+      },
+      {
+        "date": "2024-05-03",
+        "date_type": "filing_date",
+        "description": "Liquidation voluntary appointment of liquidator",
+        "evidence_ids": [
+          "filing-history-2"
+        ]
+      }
+    ],
+    "officers": [
+      {
+        "name": "PICKARD, Michelle Jayne",
+        "role": "secretary",
+        "evidence_ids": [
+          "officers-0"
+        ]
+      },
+      {
+        "name": "GREENAWAY, Stephen Philip",
+        "role": "director",
+        "evidence_ids": [
+          "officers-1"
+        ]
+      },
+      {
+        "name": "PICKARD, Matthew",
+        "role": "director",
+        "evidence_ids": [
+          "officers-2"
+        ]
+      },
+      {
+        "name": "LAVER, Paul Adam",
+        "role": "director",
+        "evidence_ids": [
+          "officers-3"
+        ]
+      }
+    ],
+    "media": [
+      {
+        "description": "Manually configured article summary (not a live search result): BBC reports that three former directors of Ethical Forestry Ltd were jailed after admitting fraudulent trading in a tree-planting investment scheme. The article and company identity require verification.",
+        "uncertainty": "Article summary is manually configured. The company identity and relevance to the researched entity must be confirmed.",
+        "evidence_ids": [
+          "adverse-media-0"
+        ]
+      }
+    ],
+    "risk_findings": [
+      {
+        "title": "Potential fraud allegation in tree-planting investment scheme",
+        "explanation": "A manually configured article summary indicates that three former directors of Ethical Forestry Ltd were jailed after admitting fraudulent trading in a tree-planting investment scheme. This finding is based on a configured fixture and the article and company identity require verification. The company is currently in liquidation and has overdue accounts, which is consistent with insolvency following alleged fraud, though the relationship between the alleged fraud and the liquidation status cannot be confirmed from the supplied evidence alone.",
+        "evidence_ids": [
+          "adverse-media-0"
+        ],
+        "indicator_ids": []
+      }
+    ],
+    "sfo_findings": [
+      {
+        "evidence_id": "sfo-cases-0",
+        "relevance": "possible_match",
+        "explanation": "The SFO case title is 'Ethical Forestry Limited' and the researched company is 'ETHICAL FORESTRY LTD'. The names match or are very similar, but a matching name does not establish identity. The case description states the SFO launched an investigation in 2017 into suspected fraud at Ethical Forestry Limited, described as an allegedly fraudulent tree-based investment scheme. This is an unverified lead and must be verified against company records to confirm whether this SFO case concerns the researched entity. SFO case search results are unverified leads, not verified evidence about the company. Identity is unverified: a name match does not establish a connection to this company or prove wrongdoing. Check the original case and company identity."
+      }
+    ],
+    "limitations": [
+      "Filing history source reported as partial; only part of the filing history was retrieved.",
+      "Adverse media source is a manually configured fixture; no real news or media search was performed. An empty fixture does not prove that adverse coverage does not exist.",
+      "SFO case search results are unverified leads and may concern unrelated entities. The case name match does not confirm identity.",
+      "Demonstration indicators have no defined rules for the company's status and age; no indicator-based findings were identified."
+    ]
+  },
+  "model_status": "ok",
+  "indicators": [
+    {
+      "id": "status",
+      "title": "Company status",
+      "rating": "unknown",
+      "explanation": "No demonstration rule is defined for this status.",
+      "evidence_ids": [
+        "profile"
+      ],
+      "rule_version": "1.0"
+    },
+    {
+      "id": "age",
+      "title": "Company age",
+      "rating": "unknown",
+      "explanation": "No demonstration rule is defined for companies at least ten months old.",
+      "evidence_ids": [
+        "profile"
+      ],
+      "rule_version": "1.0"
+    }
+  ],
+  "completeness": {
+    "filled": 5,
+    "total": 5,
+    "percentage": 100,
+    "definition": "Populated Companies House identity fields: name, number, status, incorporation date and address. Not a risk or quality score."
+  },
+  "prompt_version": "3.3",
+  "model": "claude-haiku-4-5-20251001",
+  "rules_version": "1.0",
+  "duration_ms": 14699
+}
