@@ -137,7 +137,7 @@ The full report includes fields such as these (illustrative excerpt):
 
 ```text
 Browser → FastAPI → gather sources → build evidence and indicators → Claude
-    ↑                      ↓                                         ↓
+    ↑                                  ↓                             ↓
     └──────────── progressive source updates, partial and final report
 ```
 
